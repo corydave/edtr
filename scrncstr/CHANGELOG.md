@@ -7,6 +7,12 @@ offline and opened straight off a disk. A new release goes in both.
 Releases before 1.18.0 went out without notes. Rather than guess at them, this
 file starts at 1.18.0; `README.md` describes how everything works as of 1.17.0.
 
+## 1.25.0 - 2026-12-03 - Frame rate
+
+- Frame rate: pick 15, 24, 30 or 60 frames per second under Video on the setup screen. It applies to the screen capture, the webcam and the combined file, shows in the Video section's summary, and is remembered with your other settings. 30 is still the default, so nothing changes unless you change it.
+- The rate is a ceiling, not a promise: a still screen sends fewer frames, and a webcam that cannot do the rate picks its nearest one rather than failing. The camera's existing track is asked to switch rate rather than being re-opened, which avoids the macOS black-frame bug.
+- Confetti, fireworks and hearts were tuned per frame at 30 fps; their movement is now scaled by `fxStep()` so they keep the same speed at any frame rate (identical to before at 30).
+
 ## 1.24.3 - 2026-10-30 - A painted splash
 
 - A new splash screen, the family look IMGEDTR started: no white box, just splashes of paint in this app's colour around three panels - a dark card with the icon, the name and the version; big buttons to begin (their small print is now each button's tooltip); and the family of apps underneath. The screenshot across the top made way.

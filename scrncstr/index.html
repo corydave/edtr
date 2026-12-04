@@ -1532,6 +1532,25 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
           </div>
         </div>
 
+        <!-- Frame rate: how many pictures per second the video holds. It applies
+             to every mode - the screen capture, the webcam file and the
+             combined file all use it. 30 is the default because it was the
+             only rate before 1.25.0, so nothing changes unless you change it. -->
+        <div class="field" id="fpsField">
+          <label for="fpsSelect">Frame rate</label>
+          <select id="fpsSelect" aria-describedby="fpsNote">
+            <option value="15">15 fps - slides and documents</option>
+            <option value="24">24 fps - film look</option>
+            <option value="30" selected>30 fps - standard</option>
+            <option value="60">60 fps - smooth motion, scrolling, games</option>
+          </select>
+          <p class="note" id="fpsNote">
+            The most the video will hold, not a promise: a screen that is not
+            changing sends fewer frames, and many webcams top out at 30.
+            60 fps works your computer harder.
+          </p>
+        </div>
+
         <div class="field" id="camField">
           <label for="camSelect">Camera</label>
           <select id="camSelect"></select>
@@ -2566,7 +2585,7 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
 
 /* Bump this on every upload. It is shown in About, and if a service worker is
    ever added it is what rotates the cache - the same ritual as TXTEDTR. */
-const APP_VERSION = '1.24.3';
+const APP_VERSION = '1.25.0';
 
 /* Short changelog for the help panel's Changelog tab, newest first. The long
    form is CHANGELOG.md beside this file - a new release goes in both. Releases
@@ -2624,6 +2643,10 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '1.25.0', date: '2026-12-03', notes: [
+    'Frame rate: pick 15, 24, 30 or 60 frames per second under Video on the setup screen. It applies to the screen, the webcam and the combined file, and is remembered. 30 is still the default.',
+    'Confetti, fireworks and hearts move at the same speed whatever frame rate you pick.'
+  ] },
   { version: '1.24.3', date: '2026-10-30', notes: [
     'A new splash screen, the family look IMGEDTR started: no white box, just splashes of paint in this app\'s colour around three panels - a dark card with the icon, the name and the version; big buttons to begin (their small print is now each button\'s tooltip); and the family of apps underneath. The screenshot across the top made way.'
   ] },
@@ -2991,6 +3014,7 @@ function readConfig() {
   const mode = document.querySelector('input[name="mode"]:checked').value;
   return {
     mode,
+    fps:        readFps(),             // frames per second for every capture
     useWebcam:  mode !== 'screen',
     placing:    mode === 'combined',   // is the on-screen position load-bearing?
     camId:      $('camSelect').value,
@@ -3001,6 +3025,44 @@ function readConfig() {
     shape:      state.bubble.shape,
     size:       state.bubble.size
   };
+}
+
+/* ============================================================================
+   FRAME RATE
+   One setting drives every place the app used to hard-code 30 frames per
+   second: the screen capture, the webcam, the compositor's clock and the
+   recorded canvas.
+   ============================================================================ */
+
+// The only rates offered. Anything else (a damaged saved setting, say) falls
+// back to 30, so a bad value can never reach the capture or the timer.
+const FPS_CHOICES = [15, 24, 30, 60];
+const FPS_DEFAULT = 30;
+
+/** The frame rate picked on the setup screen, as a number. */
+function readFps() {
+  const n = parseInt($('fpsSelect').value, 10);
+  return FPS_CHOICES.includes(n) ? n : FPS_DEFAULT;
+}
+
+/**
+ * The frame rate in use right now. Once a recording session has started, the
+ * value locked in by readConfig() wins - changing the dropdown afterwards must
+ * not change a capture that is already running.
+ */
+function currentFps() {
+  return (state.cfg && FPS_CHOICES.includes(state.cfg.fps)) ? state.cfg.fps : readFps();
+}
+
+/**
+ * The effects (confetti, fireworks, hearts) move a little on every frame, and
+ * their speeds were tuned for 30 frames per second. At 60 fps they would run
+ * twice as fast, and at 15 fps at half speed. Multiplying each frame's movement
+ * by this number keeps them the same speed at any frame rate:
+ *   30 fps -> 1 (exactly as before), 60 fps -> 0.5, 15 fps -> 2.
+ */
+function fxStep() {
+  return 30 / currentFps();
 }
 
 /* ============================================================================
@@ -3021,6 +3083,7 @@ function saveSettings() {
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({
       mode:     document.querySelector('input[name="mode"]:checked').value,
+      fps:      readFps(),
       camId:    $('camSelect').value,
       micId:    $('micSelect').value,
       sysAudio: $('optSysAudio').checked,
@@ -3063,6 +3126,8 @@ function loadSettings() {
   };
   if (saved.mode)    pick('mode', saved.mode);
   if (saved.monitor) pick('monitor', saved.monitor);
+  // Only restore a rate we actually offer; otherwise keep the default of 30.
+  if (FPS_CHOICES.includes(Number(saved.fps))) $('fpsSelect').value = String(saved.fps);
   if (saved.shape) { pick('shape', saved.shape); pick('liveShape', saved.shape); state.bubble.shape = saved.shape; }
   // Sanity-check restored geometry rather than trusting it. A value saved while
   // the layout was broken must not be able to hide the overlay forever.
@@ -3181,7 +3246,7 @@ function updateSummaries() {
     : ($('camSelect').selectedOptions[0]?.textContent || 'default camera');
   const monitor = document.querySelector('input[name="monitor"]:checked')?.value;
   const monText = (mode === 'combined' && monitor === 'popout') ? ' · pop-out' : '';
-  $('sumVideo').textContent = `${modeLabel}${monText} · ${camText}`;
+  $('sumVideo').textContent = `${modeLabel}${monText} · ${camText} · ${readFps()} fps`;
 
   const bits = [$('micSelect').selectedOptions[0]?.textContent || 'default mic'];
   if ($('optSysAudio').checked) bits.push('system audio');
@@ -3295,7 +3360,10 @@ async function startSetupPreview() {
 
   try {
     state.previewStream = await navigator.mediaDevices.getUserMedia({
-      video: wantedId ? { deviceId: { exact: wantedId } } : true,
+      // Ask for the chosen frame rate from the start, so the track adopted
+      // for recording usually already matches and needs no change later.
+      video: { deviceId: wantedId ? { exact: wantedId } : undefined,
+               frameRate: { ideal: readFps() } },
       audio: false                       // preview only - no need to open the mic yet
     });
     // Record the device we ACTUALLY got, not the one we asked for. Asking for
@@ -3381,7 +3449,10 @@ async function goToArrange() {
     }
 
     const displayOpts = {
-      video: { frameRate: { ideal: 30 } },
+      // "max" stops the browser sending more frames than you asked for (it
+      // may still send fewer when nothing on screen is moving). getDisplayMedia
+      // allows ideal and max, but not min or exact.
+      video: { frameRate: { ideal: cfg.fps, max: cfg.fps } },
       audio: cfg.sysAudio,
       // Chrome-specific hint. Harmless where unsupported.
       systemAudio: cfg.sysAudio ? 'include' : 'exclude'
@@ -3431,6 +3502,16 @@ async function goToArrange() {
 
       if (usable) {
         camTrack = previewTrack;
+        // The frame rate may have been changed since the preview started. Ask
+        // the SAME track to switch rather than re-opening the camera (which
+        // causes the black-frame bug above). "ideal" means a camera that cannot
+        // do the rate picks its closest one instead of failing. If even that is
+        // refused, carry on at the camera's current rate - never stop over it.
+        const nowFps = Math.round(camTrack.getSettings?.().frameRate || 0);
+        if (nowFps !== cfg.fps) {
+          try { await camTrack.applyConstraints({ frameRate: { ideal: cfg.fps } }); }
+          catch (_) { /* keep the current rate */ }
+        }
         // Ownership moves to camStream; the preview must not stop it later.
         state.previewStream = null;
         state.previewCamId  = null;
@@ -3441,7 +3522,8 @@ async function goToArrange() {
         stopSetupPreview();
         const camOnly = await navigator.mediaDevices.getUserMedia({
           video: { deviceId: cfg.camId ? { exact: cfg.camId } : undefined,
-                   width: { ideal: 1280 }, height: { ideal: 720 } }
+                   width: { ideal: 1280 }, height: { ideal: 720 },
+                   frameRate: { ideal: cfg.fps } }
         });
         camTrack = camOnly.getVideoTracks()[0];
       }
@@ -4374,7 +4456,7 @@ function launchFireworks(shells = 5) {
       kind: 'shell',
       x: 0.12 + Math.random() * 0.76,
       y: 1.04,
-      // Per-frame at 30fps: ~0.8s to the top. Slower than this and the shell
+      // Per 30fps frame (see fxStep): ~0.8s to the top. Slower than this and the shell
       // reads as a balloon rather than a launch.
       vy: -(0.0320 + Math.random() * 0.0080),
       // Burst in the middle band, not at the ceiling. A shell that bursts at
@@ -4425,12 +4507,15 @@ function drawFireworks(ctx, W, H) {
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
 
+  const k = fxStep();                      // 1 at 30fps; see fxStep()
+  const drag = Math.pow(0.972, k);         // drag compounds once per 30fps step
+
   for (const p of state.fireworks) {
     if (p.kind === 'shell') {
       if (now < p.readyAt) { alive.push(p); continue; }
       const py = p.y;
-      p.y += p.vy;
-      p.vy += 0.00042;                     // gravity slows the climb
+      p.y += p.vy * k;
+      p.vy += 0.00042 * k;                 // gravity slows the climb
       if (p.y <= p.burstAt || p.vy >= 0) { burstShell(p, alive); continue; }
       alive.push(p);
 
@@ -4453,11 +4538,13 @@ function drawFireworks(ctx, W, H) {
 
     const age = now - p.born;
     if (age > p.life) continue;
-    p.px = p.x; p.py = p.y;
-    p.vy += 0.000085;                      // gravity
-    p.vx *= 0.972; p.vy *= 0.972;          // air drag, so sparks hang and drop
-    p.x += p.vx;
-    p.y += p.vy;
+    p.vy += 0.000085 * k;                  // gravity
+    p.vx *= drag; p.vy *= drag;            // air drag, so sparks hang and drop
+    p.x += p.vx * k;
+    p.y += p.vy * k;
+    // The streak's tail: where the spark was one 30fps step ago, so streaks
+    // keep the same length at any frame rate (identical to before at 30).
+    p.px = p.x - p.vx; p.py = p.y - p.vy;
     if (p.y > 1.2) continue;
     alive.push(p);
 
@@ -4533,8 +4620,10 @@ function drawHearts(ctx, W, H) {
   const now = performance.now();
   const alive = [];
 
+  const k = fxStep();                      // 1 at 30fps; see fxStep()
+
   for (const p of state.hearts) {
-    p.y += p.vy;
+    p.y += p.vy * k;
     if (p.y < -0.12) continue;             // left the top of the frame - cull
     alive.push(p);
 
@@ -4558,12 +4647,14 @@ function drawConfetti(ctx, W, H) {
   const now = performance.now();
   const alive = [];
 
+  const k = fxStep();                        // 1 at 30fps; see fxStep()
+
   for (const p of state.confetti) {
-    p.vy += 0.000045;                        // gravity
-    p.vx += Math.sin((now - p.born) / 320 + p.angle) * 0.000018;   // flutter
-    p.x += p.vx;
-    p.y += p.vy;
-    p.angle += p.spin;
+    p.vy += 0.000045 * k;                    // gravity
+    p.vx += Math.sin((now - p.born) / 320 + p.angle) * 0.000018 * k;   // flutter
+    p.x += p.vx * k;
+    p.y += p.vy * k;
+    p.angle += p.spin * k;
 
     if (p.y > 1.15) continue;                // fallen out of frame - cull
     alive.push(p);
@@ -8831,7 +8922,8 @@ function startTicker(draw) {
     const worker = new Worker(url);
     URL.revokeObjectURL(url);
     worker.onmessage = draw;
-    worker.postMessage({ cmd: 'start', ms: 33 });   // ~30fps
+    // One tick per frame: 1000 ms / 30 fps = 33 ms, 1000 / 60 = 17 ms, and so on.
+    worker.postMessage({ cmd: 'start', ms: Math.round(1000 / currentFps()) });
     state.ticker = { kind: 'worker', worker };
   } catch (_) {
     // No Worker available: fall back to rAF and accept the risk.
@@ -8997,7 +9089,7 @@ function startCompositeSetup() {
 /** The track the recorder encodes. Separate from the preview's capture. */
 function startCompositeLoop() {
   const canvas = ensureCompositor();
-  return canvas.captureStream(30).getVideoTracks()[0];
+  return canvas.captureStream(currentFps()).getVideoTracks()[0];
 }
 
 /** Draw a video into a box using "cover" behaviour - fill it, crop the excess. */
@@ -9209,7 +9301,7 @@ function init() {
   ['accVideo', 'accAudio', 'accSave'].forEach(id =>
     $(id).addEventListener('toggle', saveSettings));
 
-  ['camSelect', 'micSelect'].forEach(id =>
+  ['camSelect', 'micSelect', 'fpsSelect'].forEach(id =>
     $(id).addEventListener('change', () => { updateSummaries(); saveSettings(); }));
 
   ['optSysAudio', 'optMicFile', 'optMonitorSfx'].forEach(id =>
