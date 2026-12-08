@@ -1491,7 +1491,7 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
    ----------------------------------------------------------------------- */
 
 // Bump this for every release. The service worker uses it to refresh its cache.
-const APP_VERSION = '1.30.0';
+const APP_VERSION = '1.30.1';
 
 // Short changelog shown in the Info panel (newest first). The long form lives in CHANGELOG.md.
 /* The picture across the top of the splash: the app's icon beside a screenshot
@@ -1546,6 +1546,9 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '1.30.1', date: '2026-12-08', notes: [
+    'A new icon in the People pack: Head (side view), a silhouette of a head facing right, from the back of the skull to the chin and neck. Like the cloud, it can also cut a picture to its shape.'
+  ] },
   { version: '1.30.0', date: '2026-12-08', notes: [
     'Two icon packs in the Shapes panel. People: a person, a person standing, two people, a group, add a person, a person speaking, a graduate and a wheelchair user. Computers and networks: a desktop, laptop, phone, server, database, cloud, Wi-Fi, router, network, padlock, firewall (a brick wall) and code (</>).',
     'Icons start filled with your annotation color and no outline; change either afterwards. A click drops one at its own proportions, Shift keeps them while you drag, and Reset proportions puts them back. The cloud can also cut a picture to its shape.',
@@ -8682,6 +8685,9 @@ function keyholePath(cx, cy, r, slotBottom, slotHalf) {
 // ---- People ----------------------------------------------------------------
 const ICON_PEOPLE = [
   { key: 'person', label: 'Person', w: 100, h: 100, d: bustPath(50, 100, 0, 100) },
+  // A head seen from the side, facing right (1.30.1): the back of the skull,
+  // forehead, brow, nose, lips and chin, then the neck. One smooth outline.
+  { key: 'head', label: 'Head (side view)', w: 82, h: 97, d: 'M18.8 97C18.8 87 12.8 79 7.8 71C-2.2 55 -3.2 31 8.8 15C20.8 -1 46.8 -4 60.8 5C70.8 11 74.8 21 73.8 31C73.8 35 75.8 38 74.8 40C75.8 44 78.8 48 81.8 52C82.8 55 79.8 57 74.8 57C76.8 59 76.8 61 73.8 63C76.8 65 75.8 68 72.8 69C74.8 73 73.8 78 67.8 80C61.8 81 55.8 80 51.8 82C49.8 88 51.8 93 54.8 97Z' },
   // A standing figure (the kind on signs): head, arms down, a gap between the legs.
   { key: 'personStanding', label: 'Person standing', w: 50, h: 100,
     d: circlePath(25, 9.5, 9.5) + ringPath([[6, 21], [44, 21], [50, 27], [50, 58], [43, 58], [43, 33], [38, 33], [38, 100],
@@ -8819,9 +8825,9 @@ const SHAPE_BY_KEY = Object.fromEntries(SHAPES.map((s) => [s.key, s]));
    shape's key; none = a rectangle, with the Corners slider). Shapes made of
    separate pieces or with holes (the # sign, the no sign, the location pin
    and the light bulb) would make odd cut-outs, so they are left out. So are
-   the icons (1.30.0), except the cloud, which is one simple piece.        */
+   the icons (1.30.0), except the cloud and the head, which are one simple piece each. */
 const MASK_SHAPES = SHAPES.filter((sh) => !['rect', 'hash', 'noSign', 'pin', 'bulb'].includes(sh.key)
-  && (!sh.icon || sh.key === 'cloud'))          // icons are made of pieces and holes - all but the cloud (1.30.0)
+  && (!sh.icon || sh.key === 'cloud' || sh.key === 'head'))   // icons are made of pieces and holes - all but the cloud (1.30.0) and the head (1.30.1)
   .map((sh) => sh.key);
 /** The shape an image is cut to, or null (a plain rectangle). Unknown keys count as none. */
 const maskShapeOf = (L) => (L.maskShape && MASK_SHAPES.includes(L.maskShape) ? L.maskShape : null);

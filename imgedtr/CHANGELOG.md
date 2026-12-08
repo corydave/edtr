@@ -2,6 +2,12 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Info > Changelog tab). Add new releases to both.
 
+## 1.30.1 - 2026-12-08 - A head in the People pack
+
+- **Head (side view)**, a new icon in the People pack, second after Person: a silhouette of a head facing right - the back of the skull, forehead, brow, nose, lips and chin, then the neck - as one smooth outline.
+- Being one simple piece, it can also cut a picture to its shape (Image properties > Shape), like the cloud.
+- The same drawing is in VCTREDTR 0.19.1's Icons tool.
+
 ## 1.30.0 - 2026-12-08 - Icon packs: People, and Computers and networks
 
 - **Two icon packs in the Shapes panel**, after the shields:
