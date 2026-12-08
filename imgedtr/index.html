@@ -448,7 +448,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   max-height: calc(100vh - 16px); overflow-y: auto; padding: 6px 12px 12px;
   background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
 .shapes-pop h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin: 8px 0 6px; }
-.shape-grid { display: grid; grid-template-columns: repeat(4, 44px); gap: 6px; }
+.shape-grid { display: grid; grid-template-columns: repeat(6, 44px); gap: 6px; }   /* 6 = SHAPE_COLUMNS */
 .shape-btn { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer;
   color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; }
 .shape-btn svg { width: 26px; height: 26px; }
@@ -1491,7 +1491,7 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
    ----------------------------------------------------------------------- */
 
 // Bump this for every release. The service worker uses it to refresh its cache.
-const APP_VERSION = '1.29.0';
+const APP_VERSION = '1.30.0';
 
 // Short changelog shown in the Info panel (newest first). The long form lives in CHANGELOG.md.
 /* The picture across the top of the splash: the app's icon beside a screenshot
@@ -1546,6 +1546,11 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '1.30.0', date: '2026-12-08', notes: [
+    'Two icon packs in the Shapes panel. People: a person, a person standing, two people, a group, add a person, a person speaking, a graduate and a wheelchair user. Computers and networks: a desktop, laptop, phone, server, database, cloud, Wi-Fi, router, network, padlock, firewall (a brick wall) and code (</>).',
+    'Icons start filled with your annotation color and no outline; change either afterwards. A click drops one at its own proportions, Shift keeps them while you drag, and Reset proportions puts them back. The cloud can also cut a picture to its shape.',
+    'The Shapes panel is six buttons wide now, so it is not too tall to fit on the screen.'
+  ] },
   { version: '1.29.0', date: '2026-12-07', notes: [
     'Cropping the canvas now crops the pictures on it too, so the part you cut off disappears. Before, it stayed round the canvas, faded, and the crop looked as if it had not happened.',
     'Nothing is lost: double-click a picture (or Crop image) and the rest of it shows faintly round the crop box, as before. The Crop tool shows it too, faintly, outside the canvas - drag the box out over it to bring it back. Reset crop and Undo also work.',
@@ -4268,10 +4273,14 @@ function styleFields(type, t, isLayer) {
       labelBtn('flipV', 'Flip vert.', () => flipLayer('y'), 'Flip shape vertically'),
       // Only shapes that have a "regular" version (even sides) get this button.
       SHAPE_BY_KEY[t.kind] && SHAPE_BY_KEY[t.kind].aspect
-        ? labelBtn('shapes', 'Make regular', () => makeRegular(t), 'Make regular: even sides, so it turns and tiles neatly. Shift does this while drawing or resizing.')
+        ? (SHAPE_BY_KEY[t.kind].icon       // an icon has no "even sides", just its own proportions (1.30.0)
+          ? labelBtn('shapes', 'Reset proportions', () => makeRegular(t), 'Back to the icon\'s own proportions, if it has been stretched. Shift keeps them while drawing or resizing.')
+          : labelBtn('shapes', 'Make regular', () => makeRegular(t), 'Make regular: even sides, so it turns and tiles neatly. Shift does this while drawing or resizing.'))
         : null));
     else if (SHAPE_BY_KEY[t.kind] && SHAPE_BY_KEY[t.kind].preset) {
-      rows.push(el('p', { class: 'hint', text: 'This sign starts with its usual colors. Change them after drawing it.' }));
+      rows.push(el('p', { class: 'hint', text: SHAPE_BY_KEY[t.kind].icon
+        ? 'Icons start filled with your annotation color, with no outline. Change either after drawing one.'
+        : 'This sign starts with its usual colors. Change them after drawing it.' }));
     }
   }
   if (type === 'rect' || type === 'ellipse' || type === 'shape') {
@@ -8572,6 +8581,187 @@ function squashY(d, k) {
 }
 const FIVE_POINT = (2 * Math.sin(72 * Math.PI / 180)) / (1 + Math.cos(36 * Math.PI / 180));
 
+/* ---- Icon packs: People, and Computers and networks (1.30.0) ----
+   Solid little pictures, drawn like every other shape (one SVG path in the
+   100 x 100 box). They start filled with your annotation color and no
+   outline, the way icons usually look; change either afterwards.
+
+   Each icon is drawn in its OWN box first - whatever size suits it, like
+   100 wide and 47 tall for two people side by side - and iconBox() then
+   stretches it into the 100 x 100 box. Its "aspect" (width / height)
+   stretches it back out again when it is drawn, so it never looks squashed.
+
+   Holes (a screen in a monitor, the keyhole in a padlock) are pieces drawn
+   the other way round, as the comment above SHAPES explains. Two holes must
+   never overlap each other, or the overlap fills in again.                  */
+
+/**
+ * Multiply every left-right number in a path by kx and every up-down
+ * number by ky. Like squashY (above), it understands capital commands only:
+ *   M L T C S Q = pairs of x y    H = x only    V = y only
+ *   A = rx ry turn big sweep x y   (rx and x get kx; ry and y get ky)
+ */
+function scalePath(d, kx, ky) {
+  const fmt = (n) => String(Math.round(n * 1000) / 1000);
+  return d.replace(/([MLTCSQHVAZ])([^MLTCSQHVAZ]*)/gi, (all, cmd, args) => {
+    const n = (args.match(/-?\d*\.?\d+(?:e-?\d+)?/gi) || []).map(Number);
+    const out = n.map((v, i) => {
+      if (cmd === 'H') return fmt(v * kx);
+      if (cmd === 'V') return fmt(v * ky);
+      if (cmd === 'A') { const j = i % 7; return fmt(j === 0 || j === 5 ? v * kx : j === 1 || j === 6 ? v * ky : v); }
+      return fmt(i % 2 === 0 ? v * kx : v * ky);      // pairs: x, then y
+    });
+    return cmd + out.join(' ');
+  });
+}
+
+/** Stretch a drawing made in a box w wide and h tall into the 100 x 100 box. */
+const iconBox = (d, w, h) => scalePath(d, 100 / w, 100 / h);
+
+/** A rounded rectangle path. hole = true draws it the other way round (a hole). */
+function rrPath(x, y, w, h, r, hole = false) {
+  const n = (v) => v.toFixed(2);
+  if (!hole) {   // clockwise on screen: along the top to the right, down the right side...
+    return `M${n(x + r)} ${n(y)}H${n(x + w - r)}A${r} ${r} 0 0 1 ${n(x + w)} ${n(y + r)}V${n(y + h - r)}` +
+      `A${r} ${r} 0 0 1 ${n(x + w - r)} ${n(y + h)}H${n(x + r)}A${r} ${r} 0 0 1 ${n(x)} ${n(y + h - r)}` +
+      `V${n(y + r)}A${r} ${r} 0 0 1 ${n(x + r)} ${n(y)}Z`;
+  }
+  // ...and the same corners visited the other way round.
+  return `M${n(x + r)} ${n(y)}A${r} ${r} 0 0 0 ${n(x)} ${n(y + r)}V${n(y + h - r)}` +
+    `A${r} ${r} 0 0 0 ${n(x + r)} ${n(y + h)}H${n(x + w - r)}A${r} ${r} 0 0 0 ${n(x + w)} ${n(y + h - r)}` +
+    `V${n(y + r)}A${r} ${r} 0 0 0 ${n(x + w - r)} ${n(y)}Z`;
+}
+
+/** A straight bar w thick from (x1, y1) to (x2, y2): a rotated rectangle. */
+function barPath(x1, y1, x2, y2, w) {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const nx = (-(y2 - y1) / len) * w / 2, ny = ((x2 - x1) / len) * w / 2;   // half the thickness, sideways
+  return ringPath([[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]]);
+}
+
+/**
+ * Points along a curved band (part of a ring) round (cx, cy), between
+ * radius r1 and r2, from angle a0 to a1 in degrees (0 = right, -90 = up).
+ */
+function arcBandPts(cx, cy, r1, r2, a0, a1, steps = 24) {
+  const pts = [];
+  for (let i = 0; i <= steps; i++) {             // out along the outer edge...
+    const a = (a0 + (a1 - a0) * i / steps) * Math.PI / 180;
+    pts.push([cx + r2 * Math.cos(a), cy + r2 * Math.sin(a)]);
+  }
+  for (let i = steps; i >= 0; i--) {             // ...and back along the inner one
+    const a = (a0 + (a1 - a0) * i / steps) * Math.PI / 180;
+    pts.push([cx + r1 * Math.cos(a), cy + r1 * Math.sin(a)]);
+  }
+  return pts;
+}
+
+/**
+ * Head and shoulders, w wide, standing on "bottom", the top of the head at
+ * "top". The head is a circle; the shoulders are one smooth curve.
+ */
+function bustPath(cx, w, top, bottom) {
+  const r = w * 0.25, l = cx - w / 2, rt = cx + w / 2;
+  const neck = top + 2 * r + w * 0.07;                   // where the shoulders start (a small gap under the chin)
+  const lift = neck + (bottom - neck) * 0.25;            // how soon the shoulders turn downward
+  const n = (v) => v.toFixed(2);
+  return circlePath(cx, top + r, r) +
+    `M${n(l)} ${n(bottom)}C${n(l)} ${n(lift)} ${n(cx - w * 0.3)} ${n(neck)} ${n(cx)} ${n(neck)}` +
+    `C${n(cx + w * 0.3)} ${n(neck)} ${n(rt)} ${n(lift)} ${n(rt)} ${n(bottom)}Z`;
+}
+
+/** A keyhole (a circle with a slot under it) as ONE hole, so its two parts never overlap. */
+function keyholePath(cx, cy, r, slotBottom, slotHalf) {
+  const pts = [];
+  // Round the circle from just right of the slot, over the top, to just left of it.
+  for (let a = 65; a >= -245; a -= 10) pts.push([cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)]);
+  pts.push([cx - slotHalf, slotBottom], [cx + slotHalf, slotBottom]);
+  return ringPath(pts, true);
+}
+
+// ---- People ----------------------------------------------------------------
+const ICON_PEOPLE = [
+  { key: 'person', label: 'Person', w: 100, h: 100, d: bustPath(50, 100, 0, 100) },
+  // A standing figure (the kind on signs): head, arms down, a gap between the legs.
+  { key: 'personStanding', label: 'Person standing', w: 50, h: 100,
+    d: circlePath(25, 9.5, 9.5) + ringPath([[6, 21], [44, 21], [50, 27], [50, 58], [43, 58], [43, 33], [38, 33], [38, 100],
+      [26.5, 100], [26.5, 62], [23.5, 62], [23.5, 100], [12, 100], [12, 33], [7, 33], [7, 58], [0, 58], [0, 27]]) },
+  { key: 'twoPeople', label: 'Two people', w: 100, h: 47, d: bustPath(24, 48, 0, 47) + bustPath(76, 48, 0, 47) },
+  // A group: one person in front, two a little further back (smaller, standing higher).
+  { key: 'group', label: 'Group of people', w: 100, h: 45,
+    d: bustPath(50, 46, 0, 45) + bustPath(12, 24, 8, 45) + bustPath(88, 24, 8, 45) },
+  { key: 'addPerson', label: 'Add a person', w: 100, h: 74,
+    d: bustPath(38, 76, 0, 74) + rrPath(72, 25.5, 28, 9, 2) + rrPath(81.5, 16, 9, 28, 2) },
+  { key: 'speaking', label: 'Person speaking', w: 100, h: 68,
+    d: bustPath(34, 68, 0, 66) + ringPath(arcBandPts(30, 34, 44, 52, -30, 30)) + ringPath(arcBandPts(30, 34, 60, 68, -30, 30)) },
+  // A graduate: head and shoulders under a mortarboard, with its tassel.
+  { key: 'graduate', label: 'Graduate', w: 100, h: 100,
+    d: ringPath([[50, 0], [100, 14], [50, 28], [0, 14]]) + ringPath([[26, 17], [74, 17], [74, 30], [50, 36], [26, 30]]) +
+       circlePath(50, 48, 17) + 'M14 100C14 80 30 70 50 70C70 70 86 80 86 100Z' +
+       barPath(92, 14, 92, 38, 3) + circlePath(92, 40, 4) },
+  // Someone in a wheelchair: the wheel, and a seated figure in front of it.
+  { key: 'wheelchair', label: 'Wheelchair user', w: 100, h: 100,
+    d: circlePath(36, 64, 34) + circlePath(36, 64, 26, true) + circlePath(60, 12, 11) +
+       barPath(58, 28, 50, 62, 14) + barPath(50, 62, 84, 62, 13) + barPath(84, 62, 94, 94, 12) + barPath(56, 40, 78, 46, 10) +
+       circlePath(50, 62, 7) + circlePath(84, 62, 6.5) }
+];
+
+// ---- Computers and networks ----------------------------------------------------
+/** A database: a stack of three discs (sampled curves, so the gaps are simple holes). */
+const DATABASE = (() => {
+  const ell = (y, from, to, steps = 32) => {           // points along the lower half of an ellipse 100 wide, 24 tall, centred at y
+    const pts = [];
+    for (let i = 0; i <= steps; i++) { const a = (from + (to - from) * i / steps) * Math.PI / 180; pts.push([50 + 50 * Math.cos(a), y + 12 * Math.sin(a)]); }
+    return pts;
+  };
+  const top = ell(12, 0, 360, 48);                                  // the lid: a whole ellipse
+  const body = [[0, 12], [100, 12], ...ell(88, 0, 180)];            // the sides and the round bottom
+  const gap = (y) => ringPath([...ell(y, 180, 0), ...ell(y + 5, 0, 180)], true);   // a thin curved band
+  return ringPath(top) + ringPath(body) + gap(12) + gap(40) + gap(66);
+})();
+const ICON_TECH = [
+  { key: 'desktop', label: 'Desktop computer', w: 100, h: 96,
+    d: rrPath(0, 0, 100, 68, 6) + rrPath(7, 7, 86, 54, 2, true) + ringPath([[42, 67], [58, 67], [61, 87], [39, 87]]) + rrPath(24, 86, 52, 10, 4) },
+  { key: 'laptop', label: 'Laptop', w: 100, h: 68,
+    d: rrPath(12, 0, 76, 56, 5) + rrPath(18, 6, 64, 44, 1.5, true) + ringPath([[4, 60], [96, 60], [100, 68], [0, 68]]) },
+  { key: 'phone', label: 'Phone', w: 56, h: 100,
+    d: rrPath(0, 0, 56, 100, 10) + rrPath(5, 11, 46, 72, 2, true) + rrPath(20, 4, 16, 3.5, 1.5, true) + circlePath(28, 91.5, 4.5, true) },
+  { key: 'server', label: 'Server', w: 100, h: 100,
+    d: [0, 35, 70].map((y) => rrPath(0, y, 100, 30, 5) + circlePath(14, y + 15, 4, true) + circlePath(28, y + 15, 4, true) +
+       rrPath(52, y + 12, 36, 6, 3, true)).join('') },
+  { key: 'database', label: 'Database', w: 100, h: 100, d: DATABASE },
+  { key: 'cloud', label: 'Cloud', w: 100, h: 62,
+    d: circlePath(22, 40, 22) + circlePath(54, 28, 28) + circlePath(80, 42, 20) + ringPath([[22, 30], [80, 30], [80, 62], [22, 62]]) },
+  { key: 'wifi', label: 'Wi-Fi', w: 100, h: 74,
+    d: circlePath(50, 66, 8) + [[20, 30], [38, 48], [56, 66]].map(([a, b]) => ringPath(arcBandPts(50, 66, a, b, -135, -45))).join('') },
+  { key: 'router', label: 'Router', w: 100, h: 80,
+    d: rrPath(0, 40, 100, 40, 8) + circlePath(18, 60, 5, true) + circlePath(34, 60, 5, true) + circlePath(50, 60, 5, true) +
+       barPath(22, 42, 14, 4, 7) + circlePath(14, 4, 3.5) + barPath(78, 42, 86, 4, 7) + circlePath(86, 4, 3.5) },
+  // A small network: one box at the top, wired to three below.
+  { key: 'network', label: 'Network', w: 100, h: 100,
+    d: rrPath(36, 0, 28, 22, 4) + rrPath(0, 78, 28, 22, 4) + rrPath(36, 78, 28, 22, 4) + rrPath(72, 78, 28, 22, 4) +
+       barPath(50, 21, 50, 79, 5) + barPath(14, 50, 86, 50, 5) + barPath(14, 47.5, 14, 79, 5) + barPath(86, 47.5, 86, 79, 5) },
+  { key: 'padlock', label: 'Padlock (security)', w: 76, h: 100,
+    d: ringPath(arcBandPts(38, 32, 22, 32, -180, 0)) + ringPath([[6, 31], [16, 31], [16, 48], [6, 48]]) + ringPath([[60, 31], [70, 31], [70, 48], [60, 48]]) +
+       rrPath(0, 46, 76, 54, 8) + keyholePath(38, 66, 8, 88, 4) },
+  // A brick wall - the usual picture of a firewall.
+  { key: 'firewall', label: 'Firewall (brick wall)', w: 100, h: 78,
+    d: [0, 1, 2, 3, 4].map((row) => (row % 2 ? [[0, 15], [17, 49], [51, 83], [85, 100]] : [[0, 32], [34, 66], [68, 100]])
+       .map(([a, b]) => rrPath(a, row * 16, b - a, 14, 1.5)).join('')).join('') },
+  { key: 'code', label: 'Code ( </> )', w: 100, h: 70,
+    d: barPath(28, 8, 5, 35, 9) + barPath(5, 35, 28, 62, 9) + circlePath(5, 35, 5) +
+       barPath(72, 8, 95, 35, 9) + barPath(95, 35, 72, 62, 9) + circlePath(95, 35, 5) + barPath(60, 3, 40, 67, 8) }
+];
+
+/** Turn an icon list into SHAPES entries: stretched into the box, solid, in your color. */
+const iconShapes = (list, group) => list.map((ic) => {
+  const aspect = ic.w / ic.h;
+  return { key: ic.key, label: ic.label, group, aspect, icon: true,
+    size: aspect >= 1 ? [160, 160 / aspect] : [160 * aspect, 160],      // the usual size, its own proportions
+    preset: { fill: 'color', fillOn: true, stroke: '#ffffff', strokeWidth: 0 },
+    d: iconBox(ic.d, ic.w, ic.h) };
+});
+
 const SHAPES = [
   // --- Basic ---------------------------------------------------------------
   { key: 'rect', label: 'Rectangle', group: 'Basic', tool: 'rect', d: 'M0 0H100V100H0Z' },
@@ -8616,7 +8806,10 @@ const SHAPES = [
   ...Object.entries(SHIELD_STYLES).map(([k, st]) => ({
     key: 'shield' + k[0].toUpperCase() + k.slice(1),          // shieldClassic, shieldHeater...
     label: st.label + ' shield', group: 'Shields', size: [150, 180], aspect: SHIELD_ASPECT, tall: true,
-    d: squashY(st.d, 100 / 120) }))
+    d: squashY(st.d, 100 / 120) })),
+  // --- Icon packs (1.30.0, see ICON_PEOPLE and ICON_TECH above) -------------
+  ...iconShapes(ICON_PEOPLE, 'People'),
+  ...iconShapes(ICON_TECH, 'Computers and networks')
 ];
 // Look a shape up by its key. Path2D objects are made once and reused.
 const SHAPE_BY_KEY = Object.fromEntries(SHAPES.map((s) => [s.key, s]));
@@ -8625,8 +8818,11 @@ const SHAPE_BY_KEY = Object.fromEntries(SHAPES.map((s) => [s.key, s]));
    An image layer can be cut to any of these shapes (layer.maskShape = the
    shape's key; none = a rectangle, with the Corners slider). Shapes made of
    separate pieces or with holes (the # sign, the no sign, the location pin
-   and the light bulb) would make odd cut-outs, so they are left out.      */
-const MASK_SHAPES = SHAPES.filter((sh) => !['rect', 'hash', 'noSign', 'pin', 'bulb'].includes(sh.key)).map((sh) => sh.key);
+   and the light bulb) would make odd cut-outs, so they are left out. So are
+   the icons (1.30.0), except the cloud, which is one simple piece.        */
+const MASK_SHAPES = SHAPES.filter((sh) => !['rect', 'hash', 'noSign', 'pin', 'bulb'].includes(sh.key)
+  && (!sh.icon || sh.key === 'cloud'))          // icons are made of pieces and holes - all but the cloud (1.30.0)
+  .map((sh) => sh.key);
 /** The shape an image is cut to, or null (a plain rectangle). Unknown keys count as none. */
 const maskShapeOf = (L) => (L.maskShape && MASK_SHAPES.includes(L.maskShape) ? L.maskShape : null);
 /** A shape's outline stretched over the box (x, y, w, h), optionally mirrored. */
@@ -8752,6 +8948,14 @@ function shapeIcon(key, strokeWidth = 7) {
   // A tall shape (the shields) is drawn narrower in its button, so the
   // picture shows its real proportions rather than the squashed 100 x 100 box.
   const narrow = s.tall ? ` transform="translate(${50 - 50 * s.aspect} 0) scale(${s.aspect} 1)"` : '';
+  if (s.icon) {
+    // Icons (1.30.0) are shown solid, as they are drawn, at their own
+    // proportions: a tall one narrowed, a wide one made shorter.
+    const a = s.aspect || 1;
+    const fit = a < 1 ? `translate(${50 - 50 * a} 0) scale(${a} 1)` : `translate(0 ${50 - 50 / a}) scale(1 ${1 / a})`;
+    return `<svg viewBox="-4 -4 108 108" aria-hidden="true" focusable="false">` +
+      `<path d="${s.d}" transform="${fit}" fill="currentColor"/></svg>`;
+  }
   return `<svg viewBox="${-pad} ${-pad} ${100 + pad * 2} ${100 + pad * 2}" aria-hidden="true" focusable="false">` +
     `<path d="${s.d}"${narrow} fill="none" stroke="currentColor" stroke-width="${strokeWidth}" stroke-linejoin="round"/>` +
     (s.detail ? `<path d="${s.detail}" fill="currentColor"/>` : '') + '</svg>';
@@ -8762,7 +8966,7 @@ function shapeIcon(key, strokeWidth = 7) {
      - Arrow keys move between buttons (Up/Down jump a row), Home/End.
      - Enter or Space picks a shape. Escape closes and returns to the button.
      - Clicking anywhere else closes it.                                     */
-const SHAPE_COLUMNS = 4;
+const SHAPE_COLUMNS = 6;          // (4 until 1.30.0; the icon packs made the panel too tall)
 /** The shape currently on the Shapes button (the one the next drag draws). */
 function currentShapeKey() {
   if (state.tool === 'rect' || state.tool === 'ellipse') return state.tool;

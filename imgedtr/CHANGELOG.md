@@ -2,6 +2,17 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Info > Changelog tab). Add new releases to both.
 
+## 1.30.0 - 2026-12-08 - Icon packs: People, and Computers and networks
+
+- **Two icon packs in the Shapes panel**, after the shields:
+  - **People:** Person (head and shoulders), Person standing, Two people, Group of people, Add a person, Person speaking, Graduate (with a mortarboard) and Wheelchair user.
+  - **Computers and networks:** Desktop computer, Laptop, Phone, Server, Database, Cloud, Wi-Fi, Router, Network (one box wired to three), Padlock (security), Firewall (a brick wall) and Code (</>).
+- Icons are **solid**: they start filled with your annotation colour and no outline (change either afterwards), and the panel shows them solid too.
+- Each icon keeps **its own proportions** (two people side by side are wide, a phone is tall): a click drops one at its usual size, Shift keeps the proportions while you drag or resize, and **Reset proportions** (in place of Make regular) puts them back.
+- The **cloud** can also cut a picture to its shape (Image properties > Shape). The other icons are made of pieces and holes, so they are left out of that list.
+- The **Shapes panel is six buttons wide** (was four), so it still fits on the screen. Arrow keys move the same way; Up and Down jump six.
+- Under the hood: `ICON_PEOPLE` and `ICON_TECH` (drawn in each icon's own box, then stretched into the 100 x 100 box by `iconBox()`/`scalePath()`), with helpers `rrPath`, `barPath`, `arcBandPts`, `bustPath` and `keyholePath`. `iconShapes()` turns them into SHAPES entries with `icon: true`, an `aspect`, a `size` and a preset (fill = your colour, no outline). Projects need no change: an icon is an ordinary shape layer with a new `kind`.
+
 ## 1.29.0 - 2026-12-07 - Cropping the canvas crops the pictures too
 
 - **Cropping the canvas now crops the pictures on it too**, so the part you cut off disappears. Before, the cut-off part stayed round the canvas in the staging area, drawn faded, and the crop looked as if it had not happened.
