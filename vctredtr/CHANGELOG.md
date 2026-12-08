@@ -2,6 +2,11 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Help > Changelog tab). Add new releases to both.
 
+## 0.19.1 - 2026-12-08 - A head in the People pack
+
+- **Head (side view)**, a new icon in the People pack, second after Person: a silhouette of a head facing right - the back of the skull, forehead, brow, nose, lips and chin, then the neck - as one smooth outline. The same drawing as IMGEDTR 1.30.1's.
+- The Icons pop-up is now **3 icons across** (was 4): People has 9 icons and Computers and networks 12, so each pack still fills whole rows and the arrow keys still move straight up and down. (A note by `ICON_SHAPES`' grid code says to keep each pack a multiple of the gallery's `cols`.)
+
 ## 0.19.0 - 2026-12-08 - Icons: People, and Computers and networks
 
 - **Icons**, a new tool on the rail just under Shapes (shortcut **G**), with two packs:

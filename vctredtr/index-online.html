@@ -1451,7 +1451,7 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
 // Bump this for every release. The service worker uses it to refresh its cache,
 // and the splash's update check reads it straight out of this file, so keep
 // the line below written exactly the way it is (name, equals sign, quoted number).
-const APP_VERSION = '0.19.0';
+const APP_VERSION = '0.19.1';
 
 // Short changelog shown in the Help panel (newest first). The long form lives in CHANGELOG.md.
 /* The picture across the top of the splash: the app's icon beside a screenshot
@@ -1506,6 +1506,9 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '0.19.1', date: '2026-12-08', notes: [
+    'A new icon in the People pack: Head (side view), a silhouette of a head facing right, from the back of the skull to the chin and neck. The Icons pop-up is now 3 icons across.'
+  ] },
   { version: '0.19.0', date: '2026-12-08', notes: [
     'Icons: a new tool (G) under Shapes with two packs. People: a person, a person standing, two people, a group, add a person, a person speaking, a graduate and a wheelchair user. Computers and networks: a desktop, laptop, phone, server, database, cloud, Wi-Fi, router, network, padlock, firewall (a brick wall) and code (</>).',
     'It works like Shapes: click the rail button for the icons, a click drops one at its own proportions, a drag stretches it, Shift+drag keeps its proportions, and the Inspector can switch a drawn icon to another. Double-click the button to lock it.',
@@ -3289,6 +3292,9 @@ const ICON_SHAPES = {
   // --- People ---
   person: { label: 'Person', pack: 'People',
     d: 'M25 25A25 25 0 1 1 75 25A25 25 0 1 1 25 25ZM0 100C0 67.8 20 57 50 57C80 57 100 67.8 100 100Z' },
+  // (head, 0.19.1: a head seen from the side, facing right - one smooth outline)
+  head: { label: 'Head (side view)', pack: 'People',
+    d: 'M27.8 98.5C27.8 88.5 21.8 80.5 16.8 72.5C6.8 56.5 5.8 32.5 17.8 16.5C29.8 0.5 55.8 -2.5 69.8 6.5C79.8 12.5 83.8 22.5 82.8 32.5C82.8 36.5 84.8 39.5 83.8 41.5C84.8 45.5 87.8 49.5 90.8 53.5C91.8 56.5 88.8 58.5 83.8 58.5C85.8 60.5 85.8 62.5 82.8 64.5C85.8 66.5 84.8 69.5 81.8 70.5C83.8 74.5 82.8 79.5 76.8 81.5C70.8 82.5 64.8 81.5 60.8 83.5C58.8 89.5 60.8 94.5 63.8 98.5Z' },
   personStanding: { label: 'Person standing', pack: 'People',
     d: 'M40.5 9.5A9.5 9.5 0 1 1 59.5 9.5A9.5 9.5 0 1 1 40.5 9.5ZM31 21L69 21L75 27L75 58L68 58L68 33L63 33L63 100L51.5 100L51.5 62L48.5 62L48.5 100L37 100L37 33L32 33L32 58L25 58L25 27Z' },
   twoPeople: { label: 'Two people', pack: 'People',
@@ -3337,7 +3343,8 @@ const ICON_SHAPES = {
 const GALLERIES = {
   shield: { table: SHIELD_STYLES, fallback: 'classic', noun: 'Shield', title: 'Shield style', btn: 'btnShield', pop: 'shieldPicker', cols: 3, key: 'D', viewBox: '-8 -8 116 136' },
   symbol: { table: SYMBOL_SHAPES, fallback: 'heart',   noun: 'Shape',  title: 'Shapes',       btn: 'btnSymbol', pop: 'symbolPicker', cols: 4, key: 'U', viewBox: '-8 -8 116 116' },
-  icon:   { table: ICON_SHAPES,   fallback: 'person',  noun: 'Icon',   title: 'Icons',        btn: 'btnIcon',   pop: 'iconPicker',   cols: 4, key: 'G', viewBox: '-4 -4 108 108',
+  // (3 across: People has 9 icons and Computers and networks 12, so each pack fills whole rows.)
+  icon:   { table: ICON_SHAPES,   fallback: 'person',  noun: 'Icon',   title: 'Icons',        btn: 'btnIcon',   pop: 'iconPicker',   cols: 3, key: 'G', viewBox: '-4 -4 108 108',
             compound: true, packs: true }
 };
 const isGalleryType = (type) => Object.prototype.hasOwnProperty.call(GALLERIES, type);
@@ -6703,8 +6710,9 @@ function galleryGrid(type, get, set, onDone = null) {
       pack = st.pack;
       // The heading spans the whole row. It is only a visual label: each
       // button says its pack too, so screen readers hear it with the icon.
-      // (Each pack fills whole rows - 8 and 12 icons in rows of 4 - so the
-      // arrow keys still move straight up and down.)
+      // (Each pack must fill whole rows - 9 and 12 icons in rows of 3 - so
+      // the arrow keys still move straight up and down. Adding an icon? Keep
+      // every pack a multiple of the gallery's "cols", or change "cols".)
       headings.push({ before: buttons.length, node: el('div', { class: 'gallery-pack', 'aria-hidden': 'true', text: pack }) });
     }
     const b = el('button', { type: 'button', class: 'shield-opt', role: 'radio', 'data-style': key, title: st.label,
