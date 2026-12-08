@@ -2,6 +2,17 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Help > Changelog tab). Add new releases to both.
 
+## 0.19.0 - 2026-12-08 - Icons: People, and Computers and networks
+
+- **Icons**, a new tool on the rail just under Shapes (shortcut **G**), with two packs:
+  - **People:** Person (head and shoulders), Person standing, Two people, Group of people, Add a person, Person speaking, Graduate (with a mortarboard) and Wheelchair user.
+  - **Computers and networks:** Desktop computer, Laptop, Phone, Server, Database, Cloud, Wi-Fi, Router, Network (one box wired to three), Padlock (security), Firewall (a brick wall) and Code (</>).
+- It works like Shapes: click the rail button for the icons (headed by pack), a click drops one at its own proportions, a drag stretches it, Shift+drag keeps its proportions, Enter on the canvas adds one in the middle, and double-clicking the button (or G twice) locks it. The rail button shows the icon you picked.
+- A drawn icon stays "live": the Inspector's **Icon** section switches it to another icon. The new one keeps the old one's place and fits inside its box **at its own proportions** (a wide Wi-Fi is not squeezed into a tall padlock's box). Its name follows ("Laptop 1" becomes "Wi-Fi 1").
+- Each icon is one shape made of several pieces - a **compound path** (head and shoulders; a monitor with its screen cut out). So it takes your fill and outline like any shape, and can be merged, cut, edited point by point and exported as SVG. Holes (a screen, the keyhole) are pieces drawn the other way round, so the usual "nonzero" fill leaves them empty.
+- The same drawings as IMGEDTR 1.30.0's icon packs. IMGEDTR builds them from small helpers; here they are written out as path data in `ICON_SHAPES` (section 10), so both apps draw them identically.
+- Under the hood: a third gallery, `GALLERIES.icon` (`compound: true` makes `galleryPath()` build a `P.CompoundPath`; `packs: true` gives the grid a heading per pack - each pack fills whole rows of 4, so the arrow keys still move straight up and down). `rebuildLiveShape()` swaps a compound path's pieces, and keeps an icon's proportions. Layer names leave out a note in brackets ("Padlock (security)" makes "Padlock 1").
+
 ## 0.18.0 - 2026-11-22 - Lock a tool
 
 - Double-click (or double-tap) a drawing tool to lock it on: Rectangle, Ellipse, Polygon, Star, Shield, Shapes, Line and Text. It then stays on for as many shapes as you like, and a small padlock shows in the corner of its button (the tooltip and screen-reader label say "locked - Esc to stop").
