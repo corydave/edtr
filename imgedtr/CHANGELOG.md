@@ -2,6 +2,17 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Info > Changelog tab). Add new releases to both.
 
+## 1.29.0 - 2026-12-07 - Cropping the canvas crops the pictures too
+
+- **Cropping the canvas now crops the pictures on it too**, so the part you cut off disappears. Before, the cut-off part stayed round the canvas in the staging area, drawn faded, and the crop looked as if it had not happened.
+- **Nothing is thrown away.** A trimmed picture remembers the part you had chosen (`layer.trimmedFrom`: a crop in source pixels, or `null` for the whole picture):
+  - Double-click the picture (or **Crop image**): the rest of it shows faintly round the crop box, as before.
+  - The **Crop tool (K)**: the hidden parts of trimmed pictures show faintly outside the canvas, and the box can be dragged out over them - apply, and they are back on a bigger canvas.
+  - **Reset crop** and **Undo** work as always. Cropping the picture yourself replaces what it remembered.
+- **Left alone:** pictures that are turned, tilted, cut to a shape, or have torn or stamp edges, rounded corners or a border (trimming those would move their corners or border to the cut and change the export). Shapes, text and other marks hanging off the canvas also stay in the staging area as before. A picture parked completely off the canvas is not touched.
+- Works with flipped pictures and with an animation's Frame picture.
+- Under the hood: section 18c (`canTrimToCanvas`, `intendedCrop`, `cropRectInDoc`, `trimToCanvas`, `drawTrimmedRemainders`). The canvas crop's limit (`F`) now reaches over the hidden parts of trimmed pictures, and the darkening outside the box is kept to the canvas. `trimmedFrom` is checked when a project is opened (null or four ordinary numbers; anything else is dropped).
+
 ## 1.28.0 - 2026-11-22 - Double-click a tool to lock it
 
 - **Double-click a tool to lock it** (the same in every EDTR app). A single click on a tool that makes one thing - arrow, line, any shape, text, sticky note, step marker, circle it, cursor stamp, spotlight hole, redact box, magnifier - uses it **once**, then IMGEDTR goes back to the pointer. **Double-click** (or double-tap) it and it **stays on** for as many as you like.

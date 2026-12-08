@@ -1491,7 +1491,7 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
    ----------------------------------------------------------------------- */
 
 // Bump this for every release. The service worker uses it to refresh its cache.
-const APP_VERSION = '1.28.0';
+const APP_VERSION = '1.29.0';
 
 // Short changelog shown in the Info panel (newest first). The long form lives in CHANGELOG.md.
 /* The picture across the top of the splash: the app's icon beside a screenshot
@@ -1546,6 +1546,11 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '1.29.0', date: '2026-12-07', notes: [
+    'Cropping the canvas now crops the pictures on it too, so the part you cut off disappears. Before, it stayed round the canvas, faded, and the crop looked as if it had not happened.',
+    'Nothing is lost: double-click a picture (or Crop image) and the rest of it shows faintly round the crop box, as before. The Crop tool shows it too, faintly, outside the canvas - drag the box out over it to bring it back. Reset crop and Undo also work.',
+    'Pictures that are turned, tilted, cut to a shape, or have torn or stamp edges, rounded corners or a border are left as they were.'
+  ] },
   { version: '1.28.0', date: '2026-11-22', notes: [
     'Double-click a tool to lock it: it stays on, so you can add as many arrows, shapes, text boxes, step markers or stamps as you like. Pressing its key twice (or Shift+the key) does the same. A small padlock shows on the locked tool, and Esc (or clicking it again) goes back to the pointer.',
     'Step markers now go back to the pointer after one marker, like the other tools. Double-click the Step marker tool (or press N twice) to add 1, 2, 3 in a row.',
@@ -4962,6 +4967,7 @@ function imageFields(L) {
       const cr = cropOf(L), c = centerOf(L), k = L.w / cr.w;
       L.crop = null; L.w = src.width * k; L.h = src.height * (L.h / cr.h);
       L.x = c.x - L.w / 2; L.y = c.y - L.h / 2;
+      delete L.trimmedFrom;            // the whole picture is back, so nothing to remember (1.29.0)
       commit(); renderProps(); requestRender();
     }), { disabled: !L.crop }),
     labelBtn('flipH', 'Flip horiz.', () => flipLayer('x'), 'Flip image horizontally'),
@@ -6521,7 +6527,15 @@ function startCanvasCrop() {
   if (!doc) return;
   finishTextEdit();
   const full = { x: 0, y: 0, w: doc.width, h: doc.height };
-  state.crop = { target: 'canvas', R: 0, C0: { x: 0, y: 0 }, F: full, B: { ...full }, ratio: null, ratioKey: 'Free' };
+  // The box can grow out over the hidden parts of pictures an earlier canvas
+  // crop trimmed (1.29.0), so they can be brought back. Otherwise, the canvas.
+  let F = { ...full };
+  for (const L of trimmedLayers()) {
+    const R = cropRectInDoc(L, intendedCrop(L));
+    const x1 = Math.min(F.x, R.x), y1 = Math.min(F.y, R.y);
+    F = { x: x1, y: y1, w: Math.max(F.x + F.w, R.x + R.w) - x1, h: Math.max(F.y + F.h, R.y + R.h) - y1 };
+  }
+  state.crop = { target: 'canvas', R: 0, C0: { x: 0, y: 0 }, F, B: { ...full }, ratio: null, ratioKey: 'Free' };
   showCropBar();
 }
 
@@ -6552,6 +6566,9 @@ function applyCrop() {
     const bw = Math.max(1, Math.round(c.B.w)), bh = Math.max(1, Math.round(c.B.h));
     shiftLayers(-bx, -by);
     doc.width = bw; doc.height = bh;
+    // Crop the pictures to the new edge too, so the cut-off part disappears
+    // instead of hanging, faded, round the canvas (1.29.0). See section 18c.
+    for (const L of doc.layers) if (canTrimToCanvas(L)) trimToCanvas(L);
   } else {
     const L = getLayer(c.target);
     const src = imageStore.get(L.imageId);
@@ -6563,6 +6580,7 @@ function applyCrop() {
     if (L.flipY) cy = src.height - cy - ch;
     const whole = Math.abs(cx) < 0.5 && Math.abs(cy) < 0.5 && Math.abs(cw - src.width) < 0.5 && Math.abs(ch - src.height) < 0.5;
     L.crop = whole ? null : { x: cx, y: cy, w: cw, h: ch };
+    delete L.trimmedFrom;            // your own crop replaces what a canvas crop remembered (1.29.0)
     // The kept part stays exactly where it was on the canvas.
     const center = rotatePoint(B.x + B.w / 2, B.y + B.h / 2, c.C0.x, c.C0.y, c.R);
     L.w = B.w; L.h = B.h; L.x = center.x - B.w / 2; L.y = center.y - B.h / 2;
@@ -6642,6 +6660,120 @@ function fitInside(r, ax, ay, F) {
   out.w = clamp(out.w, 4, F.w); out.h = clamp(out.h, 4, F.h);
   out.x = clamp(out.x, F.x, Fr - out.w); out.y = clamp(out.y, F.y, Fb - out.h);
   return out;
+}
+
+/* ---------- 18c. Trimming pictures to the canvas (1.29.0) ----------
+   Cropping the CANVAS used to leave the cut-off part of each picture in the
+   staging area round the canvas, drawn faded. It looked as if nothing had
+   been cropped. Now applying a canvas crop also crops each picture to the
+   new canvas edge, so the cut-off part disappears.
+
+   Nothing is thrown away. A trimmed picture remembers the part of it you
+   had chosen before (layer.trimmedFrom: a crop in source pixels, or null for
+   "the whole picture"). That remembered part is what comes back:
+     - double-click the picture (or Crop image): the whole picture shows,
+       faint, round the crop box, as it always has;
+     - the Crop tool (K) on the canvas: the hidden parts of trimmed pictures
+       show faint outside the canvas, and dragging the box out over them
+       brings them back when you apply;
+     - Reset crop, or Undo.
+   Cropping the picture yourself replaces what it remembers.
+
+   Only plain pictures are trimmed: not turned, not tilted, not cut to a
+   shape, no torn or stamp edge, no rounded corners and no border. Trimming
+   one of those would move its corners or border to the cut, and change what
+   you export. They stay as they were, hanging into the staging area.        */
+
+/** Can this layer be trimmed to the canvas without changing how it looks on the canvas? */
+function canTrimToCanvas(L) {
+  if (L.type !== 'image' || !imageStore.get(L.imageId)) return false;
+  const turn = (((L.rotation || 0) % 360) + 360) % 360;
+  if (turn > 0.01 && turn < 359.99) return false;            // turned
+  if (L.tiltX || L.tiltY) return false;                      // perspective tilt
+  if (maskShapeOf(L) || edgeOf(L)) return false;              // a shape, torn or stamp edge
+  return !(L.radius > 0) && !(L.borderWidth > 0);             // rounded corners or a border
+}
+
+/** The part of the picture you chose (source pixels), ignoring any trim to the canvas. */
+function intendedCrop(L) {
+  if (L.trimmedFrom === undefined) return cropOf(L);
+  const src = imageStore.get(L.imageId);
+  return L.trimmedFrom || { x: 0, y: 0, w: src.width, h: src.height };
+}
+
+/**
+ * Where a part of the picture (a crop in source pixels) sits on the canvas
+ * right now, at the layer's present size and place. Also returns the numbers
+ * needed to go back the other way: the scale (document pixels per source
+ * pixel) and where the WHOLE picture's top-left corner would be.
+ */
+function cropRectInDoc(L, part) {
+  const src = imageStore.get(L.imageId), cr = cropOf(L);
+  const sx = L.w / cr.w, sy = L.h / cr.h;
+  // Flips mirror the picture, so "how far from the left" is counted from the other side.
+  const fullX = L.x - (L.flipX ? src.width - cr.x - cr.w : cr.x) * sx;
+  const fullY = L.y - (L.flipY ? src.height - cr.y - cr.h : cr.y) * sy;
+  const px = L.flipX ? src.width - part.x - part.w : part.x;
+  const py = L.flipY ? src.height - part.y - part.h : part.y;
+  return { x: fullX + px * sx, y: fullY + py * sy, w: part.w * sx, h: part.h * sy,
+           sx, sy, fullX, fullY, srcW: src.width, srcH: src.height };
+}
+
+/** Two crop rectangles that are the same to within half a pixel. */
+function sameCrop(a, b) {
+  return Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.w - b.w) < 0.5 && Math.abs(a.h - b.h) < 0.5;
+}
+
+/**
+ * Crop one picture to the canvas edges (after a canvas crop).
+ * It starts from the part you chose (intendedCrop), so a canvas crop can make
+ * a picture smaller OR give back what an earlier canvas crop took away.
+ */
+function trimToCanvas(L) {
+  const want = intendedCrop(L);
+  const R = cropRectInDoc(L, want);
+  // The overlap of that part with the canvas.
+  const x1 = Math.max(R.x, 0), y1 = Math.max(R.y, 0);
+  const x2 = Math.min(R.x + R.w, doc.width), y2 = Math.min(R.y + R.h, doc.height);
+  // Not on the canvas at all? Then it was parked in the staging area on
+  // purpose: leave the whole of it there, untrimmed.
+  const keep = (x2 - x1 < 1 || y2 - y1 < 1) ? R : { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+
+  // Back from canvas pixels to source pixels (and un-mirror a flip).
+  let cx = (keep.x - R.fullX) / R.sx, cy = (keep.y - R.fullY) / R.sy;
+  const cw = keep.w / R.sx, ch = keep.h / R.sy;
+  if (L.flipX) cx = R.srcW - cx - cw;
+  if (L.flipY) cy = R.srcH - cy - ch;
+  const shown = { x: cx, y: cy, w: cw, h: ch };
+  const whole = { x: 0, y: 0, w: R.srcW, h: R.srcH };
+
+  L.crop = sameCrop(shown, whole) ? null : shown;
+  L.x = keep.x; L.y = keep.y; L.w = keep.w; L.h = keep.h;
+  // Remember the part you chose - unless nothing was trimmed off it.
+  if (sameCrop(shown, want)) delete L.trimmedFrom;
+  else L.trimmedFrom = sameCrop(want, whole) ? null : { ...want };
+}
+
+/** The pictures whose hidden parts the canvas crop can bring back. */
+const trimmedLayers = () => doc.layers.filter((L) => L.trimmedFrom !== undefined && canTrimToCanvas(L));
+
+/** In canvas crop mode: draw the hidden parts of trimmed pictures, faint (full strength inside the box). */
+function drawTrimmedRemainders(ctx, B) {
+  for (const L of trimmedLayers()) {
+    if (!L.visible) continue;
+    const R = cropRectInDoc(L, intendedCrop(L));
+    const full = { x: R.fullX, y: R.fullY, w: R.srcW * R.sx, h: R.srcH * R.sy };
+    ctx.save();
+    // Only the hidden ring: the part you chose, minus the part still showing.
+    ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.rect(L.x, L.y, L.w, L.h); ctx.clip('evenodd');
+    ctx.globalAlpha = 0.35 * (L.opacity ?? 1);
+    drawFullImage(ctx, L, full);
+    // Inside the crop box it will be on the canvas again, so show it properly.
+    ctx.beginPath(); ctx.rect(B.x, B.y, B.w, B.h); ctx.clip();
+    ctx.globalAlpha = L.opacity ?? 1;
+    drawFullImage(ctx, L, full);
+    ctx.restore();
+  }
 }
 
 /** Crop-frame point -> screen point (rotate into the document, then zoom/pan). */
@@ -6728,8 +6860,12 @@ function nudgeCrop(dx, dy) {
 function drawCropDocSpace(ctx) {
   const c = state.crop;
   if (c.target === 'canvas') {
+    drawTrimmedRemainders(ctx, c.B);   // hidden parts of trimmed pictures, faint (1.29.0)
     // Darken everything outside the box ("evenodd" makes the box a hole).
     ctx.save();
+    // Only ON the canvas: the box can now reach past its edge (1.29.0), and
+    // "evenodd" would otherwise darken the part of the box outside it too.
+    ctx.beginPath(); ctx.rect(0, 0, doc.width, doc.height); ctx.clip();
     ctx.beginPath(); ctx.rect(0, 0, doc.width, doc.height); ctx.rect(c.B.x, c.B.y, c.B.w, c.B.h);
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fill('evenodd');
     ctx.restore();
@@ -9338,6 +9474,14 @@ function validateProject(data) {
     }
     if (L.type === 'cursor' && !CURSOR_KINDS[L.kind]) L.kind = 'pointer';
     if (L.type === 'text' && !FONTS[L.font]) L.font = 'sans';
+    // What a canvas crop trimmed off a picture (1.29.0): null (the whole
+    // picture) or a rectangle of four ordinary numbers. Anything else is dropped.
+    if (L.trimmedFrom !== undefined) {
+      const t = L.trimmedFrom;
+      const okRect = t && typeof t === 'object' && [t.x, t.y, t.w, t.h].every(num) && t.w > 0 && t.h > 0;
+      if (L.type !== 'image' || (t !== null && !okRect)) delete L.trimmedFrom;
+      else if (t) L.trimmedFrom = { x: t.x, y: t.y, w: t.w, h: t.h };
+    }
     // An image cut to a shape (1.21.0): a known shape key, or nothing.
     if (L.type === 'image' && L.maskShape != null && !MASK_SHAPES.includes(L.maskShape)) L.maskShape = null;
     // Torn and stamp edges (1.25.0): a known kind, yes/no sides, sizes in a sensible range.
