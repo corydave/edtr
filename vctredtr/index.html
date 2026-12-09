@@ -203,7 +203,8 @@ svg.shield-icon path { vector-effect: non-scaling-stroke; stroke-width: 2; }
 
 /* The shield flyout: a small floating panel of styles beside the rail. */
 .flyout { position: fixed; z-index: 64; padding: 10px; background: var(--surface); color: var(--text);
-  border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+  border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+  max-height: calc(100vh - 16px); overflow-y: auto; }   /* a tall one (Icons) scrolls on a short screen */
 .flyout-title { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
 /* The grid of styles (in the flyout and in the Inspector): 3 across. */
 .shield-grid { display: grid; grid-template-columns: repeat(3, 52px); gap: 6px; }
@@ -1136,7 +1137,7 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
     <button class="icon-btn has-flyout" data-tool="symbol" id="btnSymbol" title="Shapes: click for more (U)"
             aria-label="Shapes tool. Opens the shapes" aria-expanded="false" aria-controls="symbolPicker"><span data-icon="heart"></span></button>
     <!-- Icons (0.19.0): two packs, People and Computers and networks. Works like Shapes. -->
-    <button class="icon-btn has-flyout" data-tool="icon" id="btnIcon" title="Icons: people, computers and networks (G)"
+    <button class="icon-btn has-flyout" data-tool="icon" id="btnIcon" title="Icons: people, computers and networks, sticky notes (G)"
             aria-label="Icons tool. Opens the icons" aria-expanded="false" aria-controls="iconPicker"><span data-icon="users"></span></button>
     <button class="icon-btn" data-tool="line"    title="Line (L)" aria-label="Line tool"><span data-icon="line"></span></button>
     <hr aria-hidden="true">
@@ -1556,7 +1557,7 @@ var VCTR_EMBEDDED = { edition: "offline", fonts: {
 // Bump this for every release. The service worker uses it to refresh its cache,
 // and the splash's update check reads it straight out of this file, so keep
 // the line below written exactly the way it is (name, equals sign, quoted number).
-const APP_VERSION = '0.19.2';
+const APP_VERSION = '0.19.3';
 
 // Short changelog shown in the Help panel (newest first). The long form lives in CHANGELOG.md.
 /* The picture across the top of the splash: the app's icon beside a screenshot
@@ -1611,6 +1612,9 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '0.19.3', date: '2026-12-09', notes: [
+    'Sticky notes: a third pack in the Icons gallery (G). Nine notes in sticky-note colours - plain, peeled up at each of the four corners, a folded corner, lined, taped and a little stack. Each starts in its own colour with no outline; recolour it like any shape.'
+  ] },
   { version: '0.19.2', date: '2026-12-09', notes: [
     'The splash screen comes first: the app no longer shows its start screen for a moment before the splash appears. It stays hidden behind the splash, and shows when you close it.'
   ] },
@@ -3395,7 +3399,14 @@ const SYMBOL_SHAPES = {
    These are the same drawings as IMGEDTR's icon packs (ICON_PEOPLE and
    ICON_TECH there, where they are built from small helpers such as bustPath
    and rrPath). They were written out here as plain path data so the two
-   apps draw them identically: change one, change the other.            */
+   apps draw them identically: change one, change the other.
+
+   The third pack, Sticky notes (0.19.3), is VCTREDTR's own. Each note has
+   a "fill": the colour it starts in (a new note ignores the fill you set
+   for new shapes, and has no outline), which the gallery shows too. A
+   peeled corner is the corner cut away along a curve plus the curled-up
+   flap as a piece of its own; the thin gap between them is what makes it
+   look lifted.                                                          */
 const ICON_SHAPES = {
   // --- People ---
   person: { label: 'Person', pack: 'People',
@@ -3441,7 +3452,26 @@ const ICON_SHAPES = {
   firewall: { label: 'Firewall (brick wall)', pack: 'Computers and networks',
     d: 'M1.5 11H30.5A1.5 1.5 0 0 1 32 12.5V23.5A1.5 1.5 0 0 1 30.5 25H1.5A1.5 1.5 0 0 1 0 23.5V12.5A1.5 1.5 0 0 1 1.5 11ZM35.5 11H64.5A1.5 1.5 0 0 1 66 12.5V23.5A1.5 1.5 0 0 1 64.5 25H35.5A1.5 1.5 0 0 1 34 23.5V12.5A1.5 1.5 0 0 1 35.5 11ZM69.5 11H98.5A1.5 1.5 0 0 1 100 12.5V23.5A1.5 1.5 0 0 1 98.5 25H69.5A1.5 1.5 0 0 1 68 23.5V12.5A1.5 1.5 0 0 1 69.5 11ZM1.5 27H13.5A1.5 1.5 0 0 1 15 28.5V39.5A1.5 1.5 0 0 1 13.5 41H1.5A1.5 1.5 0 0 1 0 39.5V28.5A1.5 1.5 0 0 1 1.5 27ZM18.5 27H47.5A1.5 1.5 0 0 1 49 28.5V39.5A1.5 1.5 0 0 1 47.5 41H18.5A1.5 1.5 0 0 1 17 39.5V28.5A1.5 1.5 0 0 1 18.5 27ZM52.5 27H81.5A1.5 1.5 0 0 1 83 28.5V39.5A1.5 1.5 0 0 1 81.5 41H52.5A1.5 1.5 0 0 1 51 39.5V28.5A1.5 1.5 0 0 1 52.5 27ZM86.5 27H98.5A1.5 1.5 0 0 1 100 28.5V39.5A1.5 1.5 0 0 1 98.5 41H86.5A1.5 1.5 0 0 1 85 39.5V28.5A1.5 1.5 0 0 1 86.5 27ZM1.5 43H30.5A1.5 1.5 0 0 1 32 44.5V55.5A1.5 1.5 0 0 1 30.5 57H1.5A1.5 1.5 0 0 1 0 55.5V44.5A1.5 1.5 0 0 1 1.5 43ZM35.5 43H64.5A1.5 1.5 0 0 1 66 44.5V55.5A1.5 1.5 0 0 1 64.5 57H35.5A1.5 1.5 0 0 1 34 55.5V44.5A1.5 1.5 0 0 1 35.5 43ZM69.5 43H98.5A1.5 1.5 0 0 1 100 44.5V55.5A1.5 1.5 0 0 1 98.5 57H69.5A1.5 1.5 0 0 1 68 55.5V44.5A1.5 1.5 0 0 1 69.5 43ZM1.5 59H13.5A1.5 1.5 0 0 1 15 60.5V71.5A1.5 1.5 0 0 1 13.5 73H1.5A1.5 1.5 0 0 1 0 71.5V60.5A1.5 1.5 0 0 1 1.5 59ZM18.5 59H47.5A1.5 1.5 0 0 1 49 60.5V71.5A1.5 1.5 0 0 1 47.5 73H18.5A1.5 1.5 0 0 1 17 71.5V60.5A1.5 1.5 0 0 1 18.5 59ZM52.5 59H81.5A1.5 1.5 0 0 1 83 60.5V71.5A1.5 1.5 0 0 1 81.5 73H52.5A1.5 1.5 0 0 1 51 71.5V60.5A1.5 1.5 0 0 1 52.5 59ZM86.5 59H98.5A1.5 1.5 0 0 1 100 60.5V71.5A1.5 1.5 0 0 1 98.5 73H86.5A1.5 1.5 0 0 1 85 71.5V60.5A1.5 1.5 0 0 1 86.5 59ZM1.5 75H30.5A1.5 1.5 0 0 1 32 76.5V87.5A1.5 1.5 0 0 1 30.5 89H1.5A1.5 1.5 0 0 1 0 87.5V76.5A1.5 1.5 0 0 1 1.5 75ZM35.5 75H64.5A1.5 1.5 0 0 1 66 76.5V87.5A1.5 1.5 0 0 1 64.5 89H35.5A1.5 1.5 0 0 1 34 87.5V76.5A1.5 1.5 0 0 1 35.5 75ZM69.5 75H98.5A1.5 1.5 0 0 1 100 76.5V87.5A1.5 1.5 0 0 1 98.5 89H69.5A1.5 1.5 0 0 1 68 87.5V76.5A1.5 1.5 0 0 1 69.5 75Z' },
   code: { label: 'Code ( </> )', pack: 'Computers and networks',
-    d: 'M31.4 25.9L8.4 52.9L1.6 47.1L24.6 20.1ZM8.4 47.1L31.4 74.1L24.6 79.9L1.6 52.9ZM0 50A5 5 0 1 1 10 50A5 5 0 1 1 0 50ZM75.4 20.1L98.4 47.1L91.6 52.9L68.6 25.9ZM98.4 52.9L75.4 79.9L68.6 74.1L91.6 47.1ZM90 50A5 5 0 1 1 100 50A5 5 0 1 1 90 50ZM63.8 19.2L43.8 83.2L36.2 80.8L56.2 16.8Z' }
+    d: 'M31.4 25.9L8.4 52.9L1.6 47.1L24.6 20.1ZM8.4 47.1L31.4 74.1L24.6 79.9L1.6 52.9ZM0 50A5 5 0 1 1 10 50A5 5 0 1 1 0 50ZM75.4 20.1L98.4 47.1L91.6 52.9L68.6 25.9ZM98.4 52.9L75.4 79.9L68.6 74.1L91.6 47.1ZM90 50A5 5 0 1 1 100 50A5 5 0 1 1 90 50ZM63.8 19.2L43.8 83.2L36.2 80.8L56.2 16.8Z' },
+  // --- Sticky notes (0.19.3) ---
+  noteYellow: { label: 'Sticky note', pack: 'Sticky notes', fill: '#fcd34d',
+    d: 'M3 0L97 0Q100 0 100 3L100 97Q100 100 97 100L3 100Q0 100 0 97L0 3Q0 0 3 0Z' },
+  notePeelBR: { label: 'Sticky note, peeled (bottom right)', pack: 'Sticky notes', fill: '#fcd34d',
+    d: 'M3 0L97 0Q100 0 100 3L100 52Q70 70 52 100L3 100Q0 100 0 97L0 3Q0 0 3 0ZM100 58Q76 76 58 100Q88 88 100 58Z' },
+  notePeelBL: { label: 'Sticky note, peeled (bottom left)', pack: 'Sticky notes', fill: '#f9a8d4',
+    d: 'M97 0L3 0Q0 0 0 3L0 52Q30 70 48 100L97 100Q100 100 100 97L100 3Q100 0 97 0ZM0 58Q24 76 42 100Q12 88 0 58Z' },
+  notePeelTR: { label: 'Sticky note, peeled (top right)', pack: 'Sticky notes', fill: '#93c5fd',
+    d: 'M3 100L97 100Q100 100 100 97L100 48Q70 30 52 0L3 0Q0 0 0 3L0 97Q0 100 3 100ZM100 42Q76 24 58 0Q88 12 100 42Z' },
+  notePeelTL: { label: 'Sticky note, peeled (top left)', pack: 'Sticky notes', fill: '#86efac',
+    d: 'M97 100L3 100Q0 100 0 97L0 48Q30 30 48 0L97 0Q100 0 100 3L100 97Q100 100 97 100ZM0 42Q24 24 42 0Q12 12 0 42Z' },
+  noteFolded: { label: 'Sticky note, folded corner', pack: 'Sticky notes', fill: '#fdba74',
+    d: 'M3 0L97 0Q100 0 100 3L100 63L63 63L63 100L3 100Q0 100 0 97L0 3Q0 0 3 0ZM100 66L66 100L66 66Z' },
+  noteLined: { label: 'Sticky note, lined', pack: 'Sticky notes', fill: '#c4b5fd',
+    d: 'M3 0L97 0Q100 0 100 3L100 97Q100 100 97 100L3 100Q0 100 0 97L0 3Q0 0 3 0ZM14 34L86 34L86 30L14 30ZM14 50L86 50L86 46L14 46ZM14 66L86 66L86 62L14 62ZM14 82L86 82L86 78L14 78Z' },
+  noteTaped: { label: 'Sticky note, taped', pack: 'Sticky notes', fill: '#fcd34d',
+    d: 'M3 0L97 0Q100 0 100 3L100 97Q100 100 97 100L3 100Q0 100 0 97L0 3Q0 0 3 0ZM28.1 26.4L73.8 21.5L71.9 3.6L26.2 8.5ZM29.5 11.1L69.3 6.9L70.5 18.9L30.7 23.1Z' },
+  noteStack: { label: 'Stack of sticky notes', pack: 'Sticky notes', fill: '#f9a8d4',
+    d: 'M3 10L87 10Q90 10 90 13L90 97Q90 100 87 100L3 100Q0 100 0 97L0 13Q0 10 3 10ZM10 0L97 0L100 3L100 90L94 90L94 6L10 6Z' }
 };
 
 /* The galleries: the shape type, its table, the style it falls back on,
@@ -3451,7 +3481,7 @@ const ICON_SHAPES = {
 const GALLERIES = {
   shield: { table: SHIELD_STYLES, fallback: 'classic', noun: 'Shield', title: 'Shield style', btn: 'btnShield', pop: 'shieldPicker', cols: 3, key: 'D', viewBox: '-8 -8 116 136' },
   symbol: { table: SYMBOL_SHAPES, fallback: 'heart',   noun: 'Shape',  title: 'Shapes',       btn: 'btnSymbol', pop: 'symbolPicker', cols: 4, key: 'U', viewBox: '-8 -8 116 116' },
-  // (3 across: People has 9 icons and Computers and networks 12, so each pack fills whole rows.)
+  // (3 across: People has 9 icons, Computers and networks 12 and Sticky notes 9, so each pack fills whole rows.)
   icon:   { table: ICON_SHAPES,   fallback: 'person',  noun: 'Icon',   title: 'Icons',        btn: 'btnIcon',   pop: 'iconPicker',   cols: 3, key: 'G', viewBox: '-4 -4 108 108',
             compound: true, packs: true }
 };
@@ -3613,6 +3643,17 @@ function newShapeStyle(tell = false) {
   return { ...defaults, fillOn: true };
 }
 
+/**
+ * The style for a new shape made with `tool`: the style for new shapes, except
+ * that a gallery entry with its own "fill" (a sticky note, 0.19.3) starts in
+ * that colour, with no outline.
+ */
+function shapeStyleFor(tool, tell = false) {
+  const base = newShapeStyle(tell);
+  const entry = isGalleryType(tool) && GALLERIES[tool].table[galleryStyle(tool, defaults[tool])];
+  return entry && entry.fill ? { ...base, fillOn: true, fillType: 'solid', fill: entry.fill, strokeOn: false } : base;
+}
+
 /** Add a finished item to the drawing, select it and record the change. */
 function addItem(item, kind) {
   tagItem(item, kind);
@@ -3633,7 +3674,7 @@ function insertDefault(tool) {
   const c = viewMiddle(), s = dropSize();
   if (SHAPE_TOOLS.includes(tool)) {
     const item = makeShape(tool, new P.Rectangle(c.x - s / 2, c.y - s / 2, s, s), defaults, true);   // a perfect shape
-    applyStyle(item, newShapeStyle(true));
+    applyStyle(item, shapeStyleFor(tool, true));
     addItem(item, tool);
     afterDrawTool();
   } else if (tool === 'line') {
@@ -3989,7 +4030,7 @@ function moveDraw(p, e) {
       : new P.Rectangle(d.start, d.start.add([dx, dy]));
     // Shift: a perfect shape (square, circle, or an even polygon or star).
     d.item = makeShape(d.tool, r, defaults, e.shiftKey);
-    applyStyle(d.item, newShapeStyle());
+    applyStyle(d.item, shapeStyleFor(d.tool));
   }
   artLayer.addChild(d.item);
   d.moved = d.moved || q.getDistance(d.start) * P.view.zoom > 3;
@@ -4003,7 +4044,7 @@ function upDraw(d, p) {
     if (d.item) d.item.remove();
     const s = dropSize(), c = d.start;
     if (d.tool === 'line') d.item = makeLine(c, c.add([s, 0]));
-    else { d.item = makeShape(d.tool, new P.Rectangle(c.x - s / 2, c.y - s / 2, s, s), defaults, true); applyStyle(d.item, newShapeStyle()); }
+    else { d.item = makeShape(d.tool, new P.Rectangle(c.x - s / 2, c.y - s / 2, s, s), defaults, true); applyStyle(d.item, shapeStyleFor(d.tool)); }
   }
   if (d.tool !== 'line') newShapeStyle(true);          // explain once if the fill had to come back
   addItem(d.item, d.tool);
@@ -6786,7 +6827,9 @@ function galleryPicture(type, style, cls = 'gallery-pic') {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', GALLERIES[type].table[galleryStyle(type, style)].d);   // our own fixed table, set as an attribute: safe
+  const entry = GALLERIES[type].table[galleryStyle(type, style)];
+  path.setAttribute('d', entry.d);                   // our own fixed table, set as an attribute: safe
+  if (entry.fill) path.setAttribute('fill', entry.fill);   // a sticky note shows in its own colour (0.19.3)
   svg.append(path);
   return svg;
 }
@@ -6818,7 +6861,7 @@ function galleryGrid(type, get, set, onDone = null) {
       pack = st.pack;
       // The heading spans the whole row. It is only a visual label: each
       // button says its pack too, so screen readers hear it with the icon.
-      // (Each pack must fill whole rows - 9 and 12 icons in rows of 3 - so
+      // (Each pack must fill whole rows - 9, 12 and 9 icons in rows of 3 - so
       // the arrow keys still move straight up and down. Adding an icon? Keep
       // every pack a multiple of the gallery's "cols", or change "cols".)
       headings.push({ before: buttons.length, node: el('div', { class: 'gallery-pack', 'aria-hidden': 'true', text: pack }) });

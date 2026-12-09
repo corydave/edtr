@@ -2,6 +2,13 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Help > Changelog tab). Add new releases to both.
 
+## 0.19.3 - 2026-12-09 - Sticky notes
+
+- **Sticky notes**, a third pack in the Icons gallery (G), after Computers and networks: Sticky note (yellow), peeled up at the bottom right (yellow), bottom left (pink), top right (blue) and top left (green), a folded (dog-eared) corner (orange), lined (purple), taped (yellow) and a stack of two (pink).
+- Each note **starts in its own colour with no outline** (it does not take the style for new shapes); the gallery shows the colours too. Recolour, outline, merge or edit one like any shape.
+- A peeled corner is the note with its corner cut away along a curve, plus the curled flap as a piece of its own; the thin gap between them makes it look lifted. Lines, the tape and the folded flap are cut out the same way, so each note is still one shape.
+- Under the hood: the entries carry `fill` (ICON_SHAPES); `shapeStyleFor()` gives a new shape that colour, and `galleryPicture()` shows it. 9, 12 and 9 icons keep every pack in whole rows of 3.
+
 ## 0.19.2 - 2026-12-09 - The splash comes first
 
 - **The splash screen comes first.** Before, the start screen (New, Open, Paste...) showed for a moment, then the splash covered it. Now nothing of the app shows until the splash is up; the app stays hidden behind it and appears when you close it. Opening a file straight into the app skips the splash and shows the app at once, as before.
