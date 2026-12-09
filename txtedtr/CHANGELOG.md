@@ -18,6 +18,18 @@ never had.
 
 ---
 
+## 1.27
+
+**New** - a best guess for pasted code.
+
+- Paste code into an unsaved file that is still Plain Text, and TXTEDTR reads it with the same careful reader Save uses (`sniffExtension`). When it is sure - a whole HTML page, an XML declaration, JSON, a Python script with imports, CSS rules, a Markdown page and so on - the type switches to that language and the status bar says so ("Looks like HTML..."). Anything unclear stays Plain Text: a wrong guess is worse than none. A type you picked yourself, and a file that was opened or saved, are never changed.
+
+**Changed** - your work isn't saved.
+
+- Closing the tab with unsaved files: the browser still asks first (only it can), and if you stay, a box of the family's own offers to save.
+- Why not a box straight away: browsers allow only their own plain "Leave site?" question while a tab is closing - no web page can show its own then. So the family's box comes the moment you choose to stay.
+- How: the shared SUITE block (pasted in again from `_edtr-suite`) has `suiteUnsaved()` (the box) and `suiteGuardUnsaved()` (the browser's question, then the box), and a crash backup now knows `unsaved()`.
+
 ## 1.26
 
 **Changed** - the shared block.
