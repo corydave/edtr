@@ -667,6 +667,10 @@ html[data-suite-splash]:not(.suite-shown) dialog { visibility: visible; }
 .suite-backup-dlg h2 { font-size: 17px; letter-spacing: 0; margin-bottom: 8px; }
 .suite-backup-dlg p { margin: 0 0 10px; }
 .suite-backup-detail { font-weight: 600; }
+/* "Your work isn't saved" (2026-12-09): the ways to keep it, one per row, then Cancel / Continue. */
+.suite-unsaved-keep { display: grid; gap: 8px; margin-top: 4px; }
+.suite-unsaved-choice { flex-direction: row; align-items: center; gap: 12px; }
+.suite-unsaved-choice .suite-splash-choice-icon { width: 24px; height: 24px; flex: none; }
 .suite-backup-note { font-size: 12.5px; opacity: .8; }
 
 .suite-splash-x {
@@ -1508,7 +1512,7 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
    ----------------------------------------------------------------------- */
 
 // Bump this for every release. The service worker uses it to refresh its cache.
-const APP_VERSION = '1.30.2';
+const APP_VERSION = '1.30.3';
 
 // Short changelog shown in the Info panel (newest first). The long form lives in CHANGELOG.md.
 /* The picture across the top of the splash: the app's icon beside a screenshot
@@ -1563,6 +1567,9 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '1.30.3', date: '2026-12-09', notes: [
+    'Closing the tab with unsaved work: the browser still asks first (only it can), and if you choose to stay, a box of the family\'s own offers Export and Save project. New, Open and the samples keep replacing the picture as before: Undo brings it back.'
+  ] },
   { version: '1.30.2', date: '2026-12-09', notes: [
     'The splash screen comes first: the app no longer shows its start screen for a moment before the splash appears. It stays hidden behind the splash, and shows when you close it.'
   ] },
@@ -12062,7 +12069,10 @@ const SUITE_ACTION_ICONS = {
   templates:'<rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-20 7.5 19)" class="suite-ico-solid"/>'
           + '<rect x="12" y="6" width="9" height="13" rx="1.5" transform="rotate(20 16.5 19)" class="suite-ico-solid"/>'
           + '<rect x="7" y="3" width="10" height="15" rx="1.5" class="suite-ico-solid"/><path d="M10 7h4"/><path d="M10 10.5h4"/><path d="M10 14h2"/>',
-  resume:   '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'
+  resume:   '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  // For the "Your work isn't saved" box (2026-12-09): an arrow into a tray, and a floppy disk.
+  export:   '<path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>',
+  save:     '<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/>'
 };
 
 function suiteSplash(opts) {
@@ -12667,6 +12677,7 @@ const SuiteBackup = (() => {
      work right now, or null when there is nothing worth saving. */
   function session(appId, collect, delayMs = 4000) {
     let timer = 0;
+    let changed = false;                // touched since the last markSafe (2026-12-09): unsaved()
     let generation = 0;                 // bumped by markSafe, so a slow write cannot undo it
     async function flush() {
       clearTimeout(timer); timer = 0;
@@ -12680,9 +12691,12 @@ const SuiteBackup = (() => {
     // Leaving the tab (switching away, closing, the laptop lid): write now if one is due.
     document.addEventListener('visibilitychange', () => { if (document.hidden && timer) flush(); });
     return {
-      touch() { clearTimeout(timer); timer = setTimeout(flush, delayMs); },
+      touch() { changed = true; clearTimeout(timer); timer = setTimeout(flush, delayMs); },
       flush,
-      markSafe() { clearTimeout(timer); timer = 0; generation++; del(SESSION); }
+      markSafe() { changed = false; clearTimeout(timer); timer = 0; generation++; del(SESSION); },
+      // Is there work that was changed and not saved or exported since? (For
+      // apps with no "saved" mark of their own: PDFEDTR, 3DEDTR.)
+      unsaved() { return changed; }
     };
   }
 
@@ -12758,6 +12772,118 @@ function suiteBackupDialog(opts) {
   document.body.append(dlg);
   dlg.showModal();
   restore.focus();
+}
+
+/* ---- Unsaved work: "Your work isn't saved" (2026-12-09) ----------------------
+   One box, the family's own, for the two moments work could be lost:
+
+     suiteUnsaved({ appId, mode, what, actions })   ->  a Promise of true / false
+       mode 'replace': New, Open or a Sample is about to replace unsaved work.
+                       `what` says what (for example 'Open a sample').
+                       Resolves true to go ahead, false to stay.
+       mode 'close':   shown right after someone tried to close the tab and
+                       chose to stay (see suiteGuardUnsaved). Resolves false.
+       actions:        the ways to keep the work, for example
+                       [{ icon: 'export', label: 'Export the image', run: openExport },
+                        { icon: 'save', label: 'Save the project', run: saveProject }]
+                       A button closes the box (the answer is "stay") and
+                       runs its action - an export often opens a dialog of
+                       its own. Once the work is saved, doing New (or
+                       closing the tab) again goes ahead without asking.
+                       thenContinue: true (replace only) - for a save that
+                       answers true once the file is written: when it does,
+                       the New / Open goes ahead by itself.
+       message:        (optional) the words under the title, in place of
+                       the usual ones - SCRNCSTR's "A recording is running".
+
+     suiteGuardUnsaved({ appId, isDirty, actions })
+       Closing the tab: browsers only allow their OWN plain "Leave site?"
+       question there - no web page can show its own box while a tab is
+       closing. So this asks for that question whenever isDirty() says there
+       is unsaved work, and if the person chooses to STAY, our box appears
+       straight away with the ways to keep the work. (If they leave, the
+       page is gone and nothing more happens.)                            */
+let suiteUnsavedOpen = null;              // the box, while it is up (only ever one)
+function suiteUnsaved(opts) {
+  if (suiteUnsavedOpen) return Promise.resolve(false);
+  const app = SUITE_APPS.find((a) => a.id === opts.appId) || { name: 'this app' };
+  const closing = opts.mode === 'close';
+  return new Promise((resolve) => {
+    const back = document.activeElement;
+    const dlg = suiteEl('dialog', 'suite-backup-dlg suite-unsaved');
+    suiteUnsavedOpen = dlg;
+    const h = suiteEl('h2', '', closing ? 'Your work isn’t saved yet' : 'Save your work first?');
+    h.id = 'suite-unsaved-title';
+    dlg.setAttribute('aria-labelledby', h.id);
+    const p = suiteEl('p', '', opts.message ? opts.message : closing
+      ? 'You were about to leave ' + app.name + '. Keep a copy first: '
+        + (opts.actions.length > 1 ? 'export it, or save the project to open and change later.' : 'save it to this computer.')
+      : (opts.what || 'This') + ' will replace what you have now, and it isn’t saved. Keep a copy first?');
+    const keep = suiteEl('div', 'suite-unsaved-keep');
+    for (const a of opts.actions) {
+      const b = suiteEl('button', 'suite-splash-choice suite-unsaved-choice');
+      b.type = 'button';
+      const art = SUITE_ACTION_ICONS[a.icon];
+      if (art) {
+        const icon = suiteFeatButton('', '', '').querySelector('svg');   // the shared icon maker
+        icon.classList.add('suite-splash-choice-icon');
+        icon.innerHTML = art;                                           // fixed drawings only (never data)
+        b.append(icon);
+      }
+      b.append(suiteEl('span', 'suite-splash-choice-label', a.label));
+      // Close the box first, then save or export (which may open its own dialog).
+      b.addEventListener('click', async () => {
+        if (!closing && a.thenContinue) {
+          close();
+          let saved = false;
+          try { saved = await a.run(); } catch (e) { saved = false; }
+          answer(!!saved);                          // saved: go ahead; not saved: stay
+        } else {
+          finish(false, true);
+          a.run();
+        }
+      });
+      keep.append(b);
+    }
+    const row = suiteEl('div', 'suite-backup-actions');
+    const stay = suiteEl('button', 'suite-splash-choice' + (closing ? ' is-primary' : ''), closing ? 'Keep working' : 'Cancel');
+    stay.type = 'button';
+    // "Continue without saving" (replace only): goes ahead.
+    const go = closing ? null : suiteEl('button', 'suite-splash-choice', 'Continue without saving');
+    if (go) go.type = 'button';
+    const close = () => { if (dlg.open) dlg.close(); dlg.remove(); suiteUnsavedOpen = null; };
+    const answer = (yes) => resolve(yes);           // true: go ahead; false: stay
+    const finish = (yes, keepFocus) => {
+      close();
+      if (!yes && !keepFocus && back && back.isConnected && back.focus) back.focus();
+      answer(yes);
+    };
+    stay.addEventListener('click', () => finish(false));
+    if (go) go.addEventListener('click', () => finish(true));
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); finish(false); });   // Escape = stay
+    row.append(...(go ? [stay, go] : [stay]));
+    dlg.append(h, p, keep, row);
+    document.body.append(dlg);
+    dlg.showModal();
+    (keep.querySelector('button') || stay).focus();
+  });
+}
+
+/** Closing the tab with unsaved work: the browser's question, then our box if they stay. */
+function suiteGuardUnsaved(opts) {
+  window.addEventListener('beforeunload', (e) => {
+    if (!opts.isDirty()) return;
+    e.preventDefault();
+    e.returnValue = '';                  // (older browsers need this to ask at all)
+    // While the browser's question is up, this page is paused. If they chose
+    // to stay, this runs a moment later and offers the ways to keep the work.
+    // If they left, the page is gone and it never runs.
+    setTimeout(() => {
+      if (opts.isDirty() && !document.querySelector('dialog[open]')) {
+        suiteUnsaved({ appId: opts.appId, mode: 'close', actions: opts.actions, message: opts.message });
+      }
+    }, 300);
+  });
 }
 
 /* ---- v4 + Features: a short, animated tour of an app's favorite features ----
@@ -13958,6 +14084,16 @@ let exportedSnapshot = null;
 window.addEventListener('beforeunload', (e) => {
   if (doc && doc.layers.length && history.current !== exportedSnapshot && history.undo.length) { e.preventDefault(); e.returnValue = ''; }
 });
+
+/* ---- Your work isn't saved (2026-12-09) ----
+   The ways to keep the work, offered by the family's box (suiteUnsaved in
+   the SUITE BLOCK): after someone tries to close the tab and chooses to
+   stay, and before New, Open or a sample replaces unsaved work. */
+const UNSAVED_ACTIONS = [
+  { icon: 'export', label: 'Export the image', run: openExport },
+  { icon: 'save', label: 'Save the project (to change it later)', run: saveProject }
+];
+suiteGuardUnsaved({ appId: 'imgedtr', isDirty: () => !!(doc && doc.layers.length && history.current !== exportedSnapshot && history.undo.length), actions: UNSAVED_ACTIONS });
 
 /* ---- Crash backups (see SuiteBackup in the SUITE BLOCK) ----
    What is saved: the same thing a project file holds - the document and its
