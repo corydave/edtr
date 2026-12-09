@@ -2,6 +2,12 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Help > Changelog tab). Add new releases to both.
 
+## 0.19.4 - 2026-12-09 - Your work isn't saved
+
+- Closing the tab with unsaved work: the browser still asks first (only it can), and if you choose to stay, a box of the family's own offers Export and Save project. Opening a project or a sample over unsaved work asks with the same box.
+- Why not a box straight away: browsers allow only their own plain "Leave site?" question while a tab is closing - no web page can show its own then. So the family's box comes the moment you choose to stay.
+- How: the shared SUITE block (pasted in again from `_edtr-suite`) has `suiteUnsaved()` (the box) and `suiteGuardUnsaved()` (the browser's question, then the box), and a crash backup now knows `unsaved()`.
+
 ## 0.19.3 - 2026-12-09 - Sticky notes
 
 - **Sticky notes**, a third pack in the Icons gallery (G), after Computers and networks: Sticky note (yellow), peeled up at the bottom right (yellow), bottom left (pink), top right (blue) and top left (green), a folded (dog-eared) corner (orange), lined (purple), taped (yellow) and a stack of two (pink).
