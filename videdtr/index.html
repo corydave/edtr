@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-suite-splash>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2038,6 +2038,23 @@ a.suite-card:focus-visible { outline: 3px solid #0046ad; outline-offset: 2px; }
 /* Text for screen readers only (visually hidden, still announced). */
 .suite-sr { position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* ---- The splash comes first (2026-12-09) ----------------------------------
+   An app that opens with the splash puts data-suite-splash on its <html>
+   tag. Until the splash is up, nothing else of the app shows - so you never
+   glimpse its start screen (New, Open, Paste...) first. While the splash is
+   up the app stays hidden behind it, and closing the splash shows it.
+     html.suite-splash-up   the splash is open (suiteSplash adds it)
+     html.suite-shown       the app may show (suiteReveal adds it, and so
+                            does closing the splash)
+   An app that skips the splash (a file arrived) calls suiteReveal().
+   Safety net: if neither happens within 1.5 seconds - a slow start, or an
+   error - the app shows anyway, so it can never stay blank. Dialogs are
+   never hidden: they are how the app talks to you while it starts.       */
+html[data-suite-splash]:not(.suite-shown) body { visibility: hidden; animation: suite-reveal 0s linear 1.5s forwards; }
+html[data-suite-splash].suite-splash-up:not(.suite-shown) body { animation: none; }   /* the splash is up: no need for the safety net */
+html[data-suite-splash]:not(.suite-shown) dialog { visibility: visible; }
+@keyframes suite-reveal { to { visibility: visible; } }
+
 /* ---- v2: splash screen, backup icon and dialog, credits ------------------
    Each app sets these colours, in its own stylesheet:
      --suite-bg      the panel colour     --suite-fg  the text colour
@@ -22117,6 +22134,18 @@ function suiteWhen(ms) {
    app launched WITH a file never sits behind a splash. */
 let suiteSplashDialog = null;
 
+/**
+ * Show the app (2026-12-09). An app with data-suite-splash on its <html> is
+ * hidden until its splash is up and closed (see the styles: "The splash
+ * comes first"). Closing the splash calls this; an app that skips its
+ * splash - because a file arrived - calls it itself. Safe to call any time,
+ * and more than once.
+ */
+function suiteReveal() {
+  document.documentElement.classList.remove('suite-splash-up');
+  document.documentElement.classList.add('suite-shown');
+}
+
 /* Pictures for the splash's cards (24 x 24, drawn with lines like every
    other icon in the family). An app names one with `icon: 'open'`, or
    passes its own drawing. 'open' is the one everybody knows: a folder
@@ -22238,6 +22267,9 @@ function suiteSplash(opts) {
 
   document.body.append(dlg);
   suiteSplashDialog = dlg;
+  // The splash is up: the app stays hidden behind it until it closes (an app
+  // that is already showing - the splash opened again later - is left as it is).
+  document.documentElement.classList.add('suite-splash-up');
   dlg.showModal();
   // Focus the main choice, so Enter does the obvious thing straight away.
   const first = actions.querySelector('.is-primary') || actions.querySelector('button');
@@ -22367,6 +22399,7 @@ function suiteSplashClose() {
   if (dlg.suiteFoot && dlg.suiteFoot.suiteCleanup) dlg.suiteFoot.suiteCleanup();
   if (dlg.open) dlg.close();
   dlg.remove();
+  suiteReveal();                                   // now the app itself shows
 }
 
 /* ---- Installing the app ----------------------------------------------------
@@ -23644,6 +23677,9 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: "3.39", date: "2026-12-09", notes: [
+    "The splash screen comes first: the app no longer shows its start screen for a moment before the splash appears. It stays hidden behind the splash, and shows when you close it."
+  ] },
   { version: "3.38", date: "2026-11-22", notes: [
     "Track groups, like layer groups in IMGEDTR. Pick tracks (Shift+click or Ctrl/Cmd+click their headers, or Space on a track's name) and press Group in the timeline toolbar, or Ctrl+G. A group has a header row: fold it away, rename it, and hide, mute or move every track in it at once. Drag tracks in and out, or step them with their arrows; drag the header to move the whole group. Ctrl+Shift+G ungroups. A folded group still plays and exports, and its row shows a thin bar for every clip in it.",
     "Blurred background, in the Inspector just under Opacity & fades: a phone video in a wide frame fills the bars at its sides with a blown-up, blurred copy of itself - the look you see all over social media. Blur and Darken sliders. It is part of the clip, so it follows every trim, split, speed change, fade and move.",
@@ -24885,7 +24921,7 @@ function init() {
 /* The single source of truth for the version. The header, the help dialog and
    every saved project file read it from here, so there is exactly one line to
    change at release and no way for them to disagree. */
-const APP_VERSION = "3.38";
+const APP_VERSION = "3.39";
 const APP_BUILT = "2026-09-26";
 
 /* ===========================================================================

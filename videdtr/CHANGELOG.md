@@ -12,6 +12,11 @@ refreshes the page inside it, and Check for updates compares the server's
 Releases before 3.4 went out without notes. Rather than guess at them, this
 file starts at 3.4.
 
+## 3.39 - 2026-12-09 - The splash comes first
+
+- **The splash screen comes first.** Before, the start screen (New, Open, Paste...) showed for a moment, then the splash covered it. Now nothing of the app shows until the splash is up; the app stays hidden behind it and appears when you close it. Opening a file straight into the app skips the splash and shows the app at once, as before.
+- How: `data-suite-splash` on the `<html>` tag hides the page until the splash is up, and the shared SUITE block (pasted in again from `_edtr-suite`) adds `suiteReveal()`, which closing the splash calls. A safety net shows the app anyway after 1.5 seconds if no splash appears, so it can never stay blank.
+
 ## 3.38 - 2026-11-22 - Track groups, blurred background, corner resizing
 
 - Track groups, like layer groups in IMGEDTR. Pick tracks (Shift+click the header to pick a run from the active track, Ctrl/Cmd+click to pick one at a time, or Space on a track's name), then press Group in the timeline toolbar or Ctrl/Cmd+G. With nothing picked, the active track starts a group of one.
