@@ -7,6 +7,11 @@ offline and opened straight off a disk. A new release goes in both.
 Releases before 1.18.0 went out without notes. Rather than guess at them, this
 file starts at 1.18.0; `README.md` describes how everything works as of 1.17.0.
 
+## 1.25.1 - 2026-12-09 - The splash comes first
+
+- **The splash screen comes first.** Before, the start screen (New, Open, Paste...) showed for a moment, then the splash covered it. Now nothing of the app shows until the splash is up; the app stays hidden behind it and appears when you close it. Opening a file straight into the app skips the splash and shows the app at once, as before.
+- How: `data-suite-splash` on the `<html>` tag hides the page until the splash is up, and the shared SUITE block (pasted in again from `_edtr-suite`) adds `suiteReveal()`, which closing the splash calls. A safety net shows the app anyway after 1.5 seconds if no splash appears, so it can never stay blank.
+
 ## 1.25.0 - 2026-12-03 - Frame rate
 
 - Frame rate: pick 15, 24, 30 or 60 frames per second under Video on the setup screen. It applies to the screen capture, the webcam and the combined file, shows in the Video section's summary, and is remembered with your other settings. 30 is still the default, so nothing changes unless you change it.
