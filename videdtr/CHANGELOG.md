@@ -12,6 +12,12 @@ refreshes the page inside it, and Check for updates compares the server's
 Releases before 3.4 went out without notes. Rather than guess at them, this
 file starts at 3.4.
 
+## 3.40 - 2026-12-09 - Your work isn't saved
+
+- Closing the tab with unsaved work: the browser still asks first (only it can), and if you choose to stay, a box of the family's own offers Export and Save project. New, Open project and a sample over the timeline ask with the same box, instead of the browser's own.
+- Why not a box straight away: browsers allow only their own plain "Leave site?" question while a tab is closing - no web page can show its own then. So the family's box comes the moment you choose to stay.
+- How: the shared SUITE block (pasted in again from `_edtr-suite`) has `suiteUnsaved()` (the box) and `suiteGuardUnsaved()` (the browser's question, then the box), and a crash backup now knows `unsaved()`.
+
 ## 3.39 - 2026-12-09 - The splash comes first
 
 - **The splash screen comes first.** Before, the start screen (New, Open, Paste...) showed for a moment, then the splash covered it. Now nothing of the app shows until the splash is up; the app stays hidden behind it and appears when you close it. Opening a file straight into the app skips the splash and shows the app at once, as before.
