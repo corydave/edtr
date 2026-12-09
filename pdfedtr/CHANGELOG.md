@@ -17,6 +17,11 @@ build puts inside it live in `vendor/`.
 Releases before 1.4 went out without notes. Rather than guess at them, this
 file starts at 1.4.
 
+## 1.28 - 2026-12-09 - The splash comes first
+
+- **The splash screen comes first.** Before, the start screen (New, Open, Paste...) showed for a moment, then the splash covered it. Now nothing of the app shows until the splash is up; the app stays hidden behind it and appears when you close it. Opening a file straight into the app skips the splash and shows the app at once, as before.
+- How: `data-suite-splash` on the `<html>` tag hides the page until the splash is up, and the shared SUITE block (pasted in again from `_edtr-suite`) adds `suiteReveal()`, which closing the splash calls. A safety net shows the app anyway after 1.5 seconds if no splash appears, so it can never stay blank.
+
 ## 1.27 - 2026-11-22 - Double-click a tool to keep it on
 
 - Double-click (or double-tap) a tool and it stays on for as many as you like - a little padlock shows in the corner of its button, and its tooltip says "(locked - Esc to stop)". Works for Text, Red X, Checkmark, Shapes, Form fields, Highlight, Sticky note, Today's date, Cursor, Spotlight, Magnifier and Redact.
