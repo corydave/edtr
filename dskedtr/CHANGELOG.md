@@ -1,5 +1,10 @@
 # DSKEDTR changelog
 
+## 0.49.1 - 2026-12-09 - The splash comes first
+
+- **The splash screen comes first.** Before, the start screen (New, Open, Paste...) showed for a moment, then the splash covered it. Now nothing of the app shows until the splash is up; the app stays hidden behind it and appears when you close it. Opening a file straight into the app skips the splash and shows the app at once, as before.
+- How: `data-suite-splash` on the `<html>` tag hides the page until the splash is up, and the shared SUITE block (pasted in again from `_edtr-suite`) adds `suiteReveal()`, which closing the splash calls. A safety net shows the app anyway after 1.5 seconds if no splash appears, so it can never stay blank.
+
 ## 0.49.0 - 2026-11-22 - Double-click a tool to lock it
 
 - **Double-click a tool to lock it**, the same as the rest of the EDTR suite. One click on Text box, Line, Picture, Table or a shape still makes one thing and goes back to the pointer. Double-click (or double-tap) the tool, press its key twice quickly, or Shift + its key, and it stays on so you can make as many as you like in a row. A small padlock shows on its button. Escape, or clicking the tool again, goes back to the pointer; picking another tool ends the lock.
