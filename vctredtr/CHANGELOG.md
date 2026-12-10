@@ -2,6 +2,14 @@
 
 Newest first. The short form of each entry also lives in the `CHANGELOG` table inside `index.html` (shown in the app's Help > Changelog tab). Add new releases to both.
 
+## 0.19.5 - 2026-12-09 - Shapes, shields and icons in one panel
+
+- **One button, one panel.** Shapes, Shields and Icons were three buttons on the tool rail. Now they are one, with a new picture of its own (a circle, a triangle, a square and a heart), and one panel with a section for each: Shapes, Shields, People, Computers and networks, and Sticky notes - 6 across (5 on a narrow phone), scrolling if the screen is short.
+- The button remembers the kind you used last: a click picks that tool again and opens the panel; a double-click locks it. Picking from another section switches the tool (a locked tool stays locked). Only the kind in use shows a tick.
+- Keys: **D** (shield), **U** (shape) and **G** (icon) still pick their tool; pressed again they open the panel at that section. In the panel, Tab moves between sections and the arrow keys move inside one.
+- **Six more computing icons** in Computers and networks: Cog (settings), Kebab menu (three dots), Hamburger menu (three bars), Search (magnifying glass), Terminal ( >_ ) and Keyboard. The pack has 18 now.
+- Under the hood: all three `GALLERIES` point at `btnIcon` and `iconPicker`; the button's `data-tool` follows the gallery you pick (set in `setTool`); `galleryGrid()` takes `opts` (`keys`, `cols`, `label`, `isActive`) to draw one section; files with shields, shapes and icons open as before.
+
 ## 0.19.4 - 2026-12-09 - Your work isn't saved
 
 - Closing the tab with unsaved work: the browser still asks first (only it can), and if you choose to stay, a box of the family's own offers Export and Save project. Opening a project or a sample over unsaved work asks with the same box.

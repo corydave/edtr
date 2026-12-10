@@ -218,6 +218,9 @@ svg.shield-icon path { vector-effect: non-scaling-stroke; stroke-width: 2; }
 .gallery-pack { grid-column: 1 / -1; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
   color: var(--text-muted, inherit); margin: 6px 0 0; }
 .gallery-pack:first-child { margin-top: 0; }
+/* The Shapes, shields and icons panel (0.19.5): a little more room above each section's name. */
+.gallery-panel .gallery-pack { margin: 12px 0 6px; }
+.gallery-panel .flyout-title { margin-bottom: 0; }
 
 /* Workspace (middle) - the drawing canvas lives here */
 .workspace { position: relative; overflow: hidden; background: var(--workspace); }
@@ -1132,17 +1135,12 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
     <button class="icon-btn" data-tool="ellipse" title="Ellipse (O)" aria-label="Ellipse tool"><span data-icon="circle"></span></button>
     <button class="icon-btn" data-tool="polygon" title="Polygon (Y)" aria-label="Polygon tool"><span data-icon="hexagon"></span></button>
     <button class="icon-btn" data-tool="star"    title="Star (S)" aria-label="Star tool"><span data-icon="star"></span></button>
-    <!-- Shield: picks the tool AND opens a flyout of shield styles. The
-         little corner mark says "there is more here". Its picture and name
-         follow the style you pick (updateShieldButton, with the Inspector code). -->
-    <button class="icon-btn has-flyout" data-tool="shield" id="btnShield" title="Shield: click for styles (D)"
-            aria-label="Shield tool. Opens the shield styles" aria-expanded="false" aria-controls="shieldPicker"><span data-icon="shield"></span></button>
-    <!-- Shapes: hearts, arrows, speech bubbles and more. Works like Shield. -->
-    <button class="icon-btn has-flyout" data-tool="symbol" id="btnSymbol" title="Shapes: click for more (U)"
-            aria-label="Shapes tool. Opens the shapes" aria-expanded="false" aria-controls="symbolPicker"><span data-icon="heart"></span></button>
-    <!-- Icons (0.19.0): two packs, People and Computers and networks. Works like Shapes. -->
-    <button class="icon-btn has-flyout" data-tool="icon" id="btnIcon" title="Icons: people, computers and networks, sticky notes (G)"
-            aria-label="Icons tool. Opens the icons" aria-expanded="false" aria-controls="iconPicker"><span data-icon="users"></span></button>
+    <!-- Shapes, shields and icons (0.19.5): ONE button and ONE flyout for all
+         three galleries. data-tool is whichever of them you used last (shield,
+         symbol or icon), so a click picks that tool again and opens the panel.
+         The picture is our own made-up "shapes" icon (ICONS.shapesMix). -->
+    <button class="icon-btn has-flyout" data-tool="icon" id="btnIcon" title="Shapes, shields and icons (G)"
+            aria-label="Shapes, shields and icons tool. Opens the shapes, shields and icons" aria-expanded="false" aria-controls="iconPicker"><span data-icon="shapesMix"></span></button>
     <button class="icon-btn" data-tool="line"    title="Line (L)" aria-label="Line tool"><span data-icon="line"></span></button>
     <hr aria-hidden="true">
     <button class="icon-btn" data-tool="pen"     title="Pen: click for corners, drag for curves (P)" aria-label="Pen tool"><span data-icon="penTool"></span></button>
@@ -1260,13 +1258,8 @@ input[type="number"].suite-num-active { outline: 3px solid var(--suite-accent, #
 
 <!-- The shared tooltip bubble. Screen readers get the same words from each button's own label. -->
 <div class="tip" id="tip" aria-hidden="true" hidden></div>
-<!-- Shield styles: the flyout that opens from the rail's shield button.
-     Filled with a grid of styles each time it opens (openShieldPicker). -->
-<div class="flyout" id="shieldPicker" role="dialog" aria-label="Shield styles" hidden></div>
-<!-- Shapes: the flyout that opens from the rail's Shapes button (openGallery). -->
-<div class="flyout" id="symbolPicker" role="dialog" aria-label="Shapes" hidden></div>
-<!-- Icons: the flyout that opens from the rail's Icons button (openGallery). -->
-<div class="flyout" id="iconPicker" role="dialog" aria-label="Icons" hidden></div>
+<!-- Shapes, shields and icons: the flyout that opens from the rail button above (openGallery). -->
+<div class="flyout gallery-panel" id="iconPicker" role="dialog" aria-label="Shapes, shields and icons" hidden></div>
 
 <!-- Hidden file picker, opened by the Open buttons. -->
 <input type="file" id="fileInput" accept=".svg,image/svg+xml,.vctredtr,application/json,image/png,image/jpeg,image/webp,image/gif" hidden>
@@ -1561,7 +1554,7 @@ var VCTR_EMBEDDED = { edition: "offline", fonts: {
 // Bump this for every release. The service worker uses it to refresh its cache,
 // and the splash's update check reads it straight out of this file, so keep
 // the line below written exactly the way it is (name, equals sign, quoted number).
-const APP_VERSION = '0.19.4';
+const APP_VERSION = '0.19.5';
 
 // Short changelog shown in the Help panel (newest first). The long form lives in CHANGELOG.md.
 /* The picture across the top of the splash: the app's icon beside a screenshot
@@ -1616,6 +1609,10 @@ const APP_FEATURES = [
 ];
 
 const CHANGELOG = [
+  { version: '0.19.5', date: '2026-12-09', notes: [
+    'Shapes, shields and icons are now one button on the tool rail (G), with one panel: Shapes, Shields, People, Computers and networks, and Sticky notes. D, U and G still pick a shield, a shape or an icon; press one again for the panel.',
+    'Six more computing icons: a cog (settings), the kebab menu (three dots), the hamburger menu (three bars), search, a terminal and a keyboard.'
+  ] },
   { version: '0.19.4', date: '2026-12-09', notes: [
     'Closing the tab with unsaved work: the browser still asks first (only it can), and if you choose to stay, a box of the family\'s own offers Export and Save project. Opening a project or a sample over unsaved work asks with the same box.'
   ] },
@@ -2010,6 +2007,9 @@ const M_LEFT = 'M3 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z';
 const M_RIGHT = 'M9 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z';
 const M_LENS = 'M12 6.8A6 6 0 0 1 12 17.2A6 6 0 0 1 12 6.8Z';            // where they overlap
 const ICONS = {
+  // Shapes, shields and icons (0.19.5): four little shapes in a 2 x 2 square - our own drawing.
+  shapesMix: '<circle cx="6.5" cy="6.5" r="4"/><path d="M17.5 2.5 22 10.5h-9z"/><rect x="2.5" y="13.5" width="8" height="8" rx="1.5"/>'
+    + '<path d="M17.5 21.5l-3.4-3.3a2.1 2.1 0 0 1 3.4-2.5a2.1 2.1 0 0 1 3.4 2.5z"/>',
   pointer: '<path d="M4.04 4.69a.5.5 0 0 1 .65-.65l16 6.5a.5.5 0 0 1-.06.95l-6.12 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.12a.5.5 0 0 1-.95.06z"/>',
   direct: '<path d="M4.04 4.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.06.95l-4.1 1.1a2 2 0 0 0-1.44 1.44l-1.1 4.1a.5.5 0 0 1-.95.06z"/><rect x="15" y="15" width="6" height="6" rx="1"/>',
   square: '<rect x="3" y="5" width="18" height="14" rx="2"/>',
@@ -3103,6 +3103,11 @@ function setMulti(on) {
 
 function setTool(name) {
   if (!TOOL_NAMES[name]) return;
+  // Shapes, shields and icons share one rail button (0.19.5). It takes the
+  // name of the gallery tool you picked, so it shows as pressed (and can be
+  // locked) for any of the three, and a click picks that one again.
+  const isGallery = name === 'shield' || name === 'symbol' || name === 'icon';
+  if (isGallery && $('btnIcon')) $('btnIcon').dataset.tool = name;
   // Picking any OTHER tool ends a lock (picking the locked tool itself keeps it).
   if (name !== state.lockTool) state.lockTool = null;
   if (state.pen && name !== 'pen') finishPen();
@@ -3117,6 +3122,7 @@ function setTool(name) {
   drawSelectionUI();
   renderProps();
   refreshLockUI();                                   // padlock badge on the locked tool (if any)
+  if (isGallery) updateGalleryButton();              // its name says which shape is next
 }
 function setCursor(c) { stage.style.cursor = c || (state.spaceDown ? 'grab' : TOOL_CURSORS[state.tool] || 'crosshair'); }
 /** After drawing a shape: back to Select, unless the tool is locked (double-click)
@@ -3460,6 +3466,20 @@ const ICON_SHAPES = {
     d: 'M1.5 11H30.5A1.5 1.5 0 0 1 32 12.5V23.5A1.5 1.5 0 0 1 30.5 25H1.5A1.5 1.5 0 0 1 0 23.5V12.5A1.5 1.5 0 0 1 1.5 11ZM35.5 11H64.5A1.5 1.5 0 0 1 66 12.5V23.5A1.5 1.5 0 0 1 64.5 25H35.5A1.5 1.5 0 0 1 34 23.5V12.5A1.5 1.5 0 0 1 35.5 11ZM69.5 11H98.5A1.5 1.5 0 0 1 100 12.5V23.5A1.5 1.5 0 0 1 98.5 25H69.5A1.5 1.5 0 0 1 68 23.5V12.5A1.5 1.5 0 0 1 69.5 11ZM1.5 27H13.5A1.5 1.5 0 0 1 15 28.5V39.5A1.5 1.5 0 0 1 13.5 41H1.5A1.5 1.5 0 0 1 0 39.5V28.5A1.5 1.5 0 0 1 1.5 27ZM18.5 27H47.5A1.5 1.5 0 0 1 49 28.5V39.5A1.5 1.5 0 0 1 47.5 41H18.5A1.5 1.5 0 0 1 17 39.5V28.5A1.5 1.5 0 0 1 18.5 27ZM52.5 27H81.5A1.5 1.5 0 0 1 83 28.5V39.5A1.5 1.5 0 0 1 81.5 41H52.5A1.5 1.5 0 0 1 51 39.5V28.5A1.5 1.5 0 0 1 52.5 27ZM86.5 27H98.5A1.5 1.5 0 0 1 100 28.5V39.5A1.5 1.5 0 0 1 98.5 41H86.5A1.5 1.5 0 0 1 85 39.5V28.5A1.5 1.5 0 0 1 86.5 27ZM1.5 43H30.5A1.5 1.5 0 0 1 32 44.5V55.5A1.5 1.5 0 0 1 30.5 57H1.5A1.5 1.5 0 0 1 0 55.5V44.5A1.5 1.5 0 0 1 1.5 43ZM35.5 43H64.5A1.5 1.5 0 0 1 66 44.5V55.5A1.5 1.5 0 0 1 64.5 57H35.5A1.5 1.5 0 0 1 34 55.5V44.5A1.5 1.5 0 0 1 35.5 43ZM69.5 43H98.5A1.5 1.5 0 0 1 100 44.5V55.5A1.5 1.5 0 0 1 98.5 57H69.5A1.5 1.5 0 0 1 68 55.5V44.5A1.5 1.5 0 0 1 69.5 43ZM1.5 59H13.5A1.5 1.5 0 0 1 15 60.5V71.5A1.5 1.5 0 0 1 13.5 73H1.5A1.5 1.5 0 0 1 0 71.5V60.5A1.5 1.5 0 0 1 1.5 59ZM18.5 59H47.5A1.5 1.5 0 0 1 49 60.5V71.5A1.5 1.5 0 0 1 47.5 73H18.5A1.5 1.5 0 0 1 17 71.5V60.5A1.5 1.5 0 0 1 18.5 59ZM52.5 59H81.5A1.5 1.5 0 0 1 83 60.5V71.5A1.5 1.5 0 0 1 81.5 73H52.5A1.5 1.5 0 0 1 51 71.5V60.5A1.5 1.5 0 0 1 52.5 59ZM86.5 59H98.5A1.5 1.5 0 0 1 100 60.5V71.5A1.5 1.5 0 0 1 98.5 73H86.5A1.5 1.5 0 0 1 85 71.5V60.5A1.5 1.5 0 0 1 86.5 59ZM1.5 75H30.5A1.5 1.5 0 0 1 32 76.5V87.5A1.5 1.5 0 0 1 30.5 89H1.5A1.5 1.5 0 0 1 0 87.5V76.5A1.5 1.5 0 0 1 1.5 75ZM35.5 75H64.5A1.5 1.5 0 0 1 66 76.5V87.5A1.5 1.5 0 0 1 64.5 89H35.5A1.5 1.5 0 0 1 34 87.5V76.5A1.5 1.5 0 0 1 35.5 75ZM69.5 75H98.5A1.5 1.5 0 0 1 100 76.5V87.5A1.5 1.5 0 0 1 98.5 89H69.5A1.5 1.5 0 0 1 68 87.5V76.5A1.5 1.5 0 0 1 69.5 75Z' },
   code: { label: 'Code ( </> )', pack: 'Computers and networks',
     d: 'M31.4 25.9L8.4 52.9L1.6 47.1L24.6 20.1ZM8.4 47.1L31.4 74.1L24.6 79.9L1.6 52.9ZM0 50A5 5 0 1 1 10 50A5 5 0 1 1 0 50ZM75.4 20.1L98.4 47.1L91.6 52.9L68.6 25.9ZM98.4 52.9L75.4 79.9L68.6 74.1L91.6 47.1ZM90 50A5 5 0 1 1 100 50A5 5 0 1 1 90 50ZM63.8 19.2L43.8 83.2L36.2 80.8L56.2 16.8Z' },
+  // (0.19.5: six more - a cog, the two menu icons, search, a terminal and a keyboard.
+  //  Made by gen2.py in a 100 x 100 box; the holes run the other way round so they cut out.)
+  cog: { label: 'Cog (settings)', pack: 'Computers and networks',
+    d: 'M85.9 41L99.4 42.2L99.4 57.8L85.9 59L85.1 61.6L84.2 64.2L83 66.7L81.7 69.1L90.5 79.4L79.4 90.5L69.1 81.7L66.7 83L64.2 84.2L61.6 85.1L59 85.9L57.8 99.4L42.2 99.4L41 85.9L38.4 85.1L35.8 84.2L33.3 83L30.9 81.7L20.6 90.5L9.5 79.4L18.3 69.1L17 66.7L15.8 64.2L14.9 61.6L14.1 59L0.6 57.8L0.6 42.2L14.1 41L14.9 38.4L15.8 35.8L17 33.3L18.3 30.9L9.5 20.6L20.6 9.5L30.9 18.3L33.3 17L35.8 15.8L38.4 14.9L41 14.1L42.2 0.6L57.8 0.6L59 14.1L61.6 14.9L64.2 15.8L66.7 17L69.1 18.3L79.4 9.5L90.5 20.6L81.7 30.9L83 33.3L84.2 35.8L85.1 38.4ZM35 50A15 15 0 1 0 65 50A15 15 0 1 0 35 50Z' },
+  kebab: { label: 'Kebab menu ( ⋮ )', pack: 'Computers and networks',
+    d: 'M40 14A10 10 0 1 1 60 14A10 10 0 1 1 40 14ZM40 50A10 10 0 1 1 60 50A10 10 0 1 1 40 50ZM40 86A10 10 0 1 1 60 86A10 10 0 1 1 40 86Z' },
+  hamburger: { label: 'Hamburger menu ( ≡ )', pack: 'Computers and networks',
+    d: 'M7 14H93A7 7 0 0 1 100 21V21A7 7 0 0 1 93 28H7A7 7 0 0 1 0 21V21A7 7 0 0 1 7 14ZM7 43H93A7 7 0 0 1 100 50V50A7 7 0 0 1 93 57H7A7 7 0 0 1 0 50V50A7 7 0 0 1 7 43ZM7 72H93A7 7 0 0 1 100 79V79A7 7 0 0 1 93 86H7A7 7 0 0 1 0 79V79A7 7 0 0 1 7 72Z' },
+  search: { label: 'Search (magnifying glass)', pack: 'Computers and networks',
+    d: 'M4 40A36 36 0 1 1 76 40A36 36 0 1 1 4 40ZM15 40A25 25 0 1 0 65 40A25 25 0 1 0 15 40ZM68.3 57.7L98.3 87.7L87.7 98.3L57.7 68.3ZM85.5 93A7.5 7.5 0 1 1 100.5 93A7.5 7.5 0 1 1 85.5 93Z' },
+  terminal: { label: 'Terminal ( >_ )', pack: 'Computers and networks',
+    d: 'M7 8H93A7 7 0 0 1 100 15V85A7 7 0 0 1 93 92H7A7 7 0 0 1 0 85V15A7 7 0 0 1 7 8ZM10 21A3 3 0 0 0 7 24V82A3 3 0 0 0 10 85H90A3 3 0 0 0 93 82V24A3 3 0 0 0 90 21H10ZM23.3 32.4L41.3 48.4L36.7 53.6L18.7 37.6ZM41.3 53.6L23.3 69.6L18.7 64.4L36.7 48.4ZM35.5 51A3.5 3.5 0 1 1 42.5 51A3.5 3.5 0 1 1 35.5 51ZM48 64H74A2 2 0 0 1 76 66V69A2 2 0 0 1 74 71H48A2 2 0 0 1 46 69V66A2 2 0 0 1 48 64Z' },
+  keyboard: { label: 'Keyboard', pack: 'Computers and networks',
+    d: 'M7 20H93A7 7 0 0 1 100 27V73A7 7 0 0 1 93 80H7A7 7 0 0 1 0 73V27A7 7 0 0 1 7 20ZM9.5 29A1.5 1.5 0 0 0 8 30.5V36.5A1.5 1.5 0 0 0 9.5 38H15.5A1.5 1.5 0 0 0 17 36.5V30.5A1.5 1.5 0 0 0 15.5 29H9.5ZM21.8 29A1.5 1.5 0 0 0 20.3 30.5V36.5A1.5 1.5 0 0 0 21.8 38H27.8A1.5 1.5 0 0 0 29.3 36.5V30.5A1.5 1.5 0 0 0 27.8 29H21.8ZM34.1 29A1.5 1.5 0 0 0 32.6 30.5V36.5A1.5 1.5 0 0 0 34.1 38H40.1A1.5 1.5 0 0 0 41.6 36.5V30.5A1.5 1.5 0 0 0 40.1 29H34.1ZM46.4 29A1.5 1.5 0 0 0 44.9 30.5V36.5A1.5 1.5 0 0 0 46.4 38H52.4A1.5 1.5 0 0 0 53.9 36.5V30.5A1.5 1.5 0 0 0 52.4 29H46.4ZM58.7 29A1.5 1.5 0 0 0 57.2 30.5V36.5A1.5 1.5 0 0 0 58.7 38H64.7A1.5 1.5 0 0 0 66.2 36.5V30.5A1.5 1.5 0 0 0 64.7 29H58.7ZM71 29A1.5 1.5 0 0 0 69.5 30.5V36.5A1.5 1.5 0 0 0 71 38H77A1.5 1.5 0 0 0 78.5 36.5V30.5A1.5 1.5 0 0 0 77 29H71ZM83.3 29A1.5 1.5 0 0 0 81.8 30.5V36.5A1.5 1.5 0 0 0 83.3 38H89.3A1.5 1.5 0 0 0 90.8 36.5V30.5A1.5 1.5 0 0 0 89.3 29H83.3ZM9.5 42A1.5 1.5 0 0 0 8 43.5V49.5A1.5 1.5 0 0 0 9.5 51H15.5A1.5 1.5 0 0 0 17 49.5V43.5A1.5 1.5 0 0 0 15.5 42H9.5ZM21.8 42A1.5 1.5 0 0 0 20.3 43.5V49.5A1.5 1.5 0 0 0 21.8 51H27.8A1.5 1.5 0 0 0 29.3 49.5V43.5A1.5 1.5 0 0 0 27.8 42H21.8ZM34.1 42A1.5 1.5 0 0 0 32.6 43.5V49.5A1.5 1.5 0 0 0 34.1 51H40.1A1.5 1.5 0 0 0 41.6 49.5V43.5A1.5 1.5 0 0 0 40.1 42H34.1ZM46.4 42A1.5 1.5 0 0 0 44.9 43.5V49.5A1.5 1.5 0 0 0 46.4 51H52.4A1.5 1.5 0 0 0 53.9 49.5V43.5A1.5 1.5 0 0 0 52.4 42H46.4ZM58.7 42A1.5 1.5 0 0 0 57.2 43.5V49.5A1.5 1.5 0 0 0 58.7 51H64.7A1.5 1.5 0 0 0 66.2 49.5V43.5A1.5 1.5 0 0 0 64.7 42H58.7ZM71 42A1.5 1.5 0 0 0 69.5 43.5V49.5A1.5 1.5 0 0 0 71 51H77A1.5 1.5 0 0 0 78.5 49.5V43.5A1.5 1.5 0 0 0 77 42H71ZM83.3 42A1.5 1.5 0 0 0 81.8 43.5V49.5A1.5 1.5 0 0 0 83.3 51H89.3A1.5 1.5 0 0 0 90.8 49.5V43.5A1.5 1.5 0 0 0 89.3 42H83.3ZM9.5 55A1.5 1.5 0 0 0 8 56.5V62.5A1.5 1.5 0 0 0 9.5 64H15.5A1.5 1.5 0 0 0 17 62.5V56.5A1.5 1.5 0 0 0 15.5 55H9.5ZM21.8 55A1.5 1.5 0 0 0 20.3 56.5V62.5A1.5 1.5 0 0 0 21.8 64H77.2A1.5 1.5 0 0 0 78.7 62.5V56.5A1.5 1.5 0 0 0 77.2 55H21.8ZM83.3 55A1.5 1.5 0 0 0 81.8 56.5V62.5A1.5 1.5 0 0 0 83.3 64H90.5A1.5 1.5 0 0 0 92 62.5V56.5A1.5 1.5 0 0 0 90.5 55H83.3Z' },
   // --- Sticky notes (0.19.3) ---
   noteYellow: { label: 'Sticky note', pack: 'Sticky notes', fill: '#fcd34d',
     d: 'M3 0L97 0Q100 0 100 3L100 97Q100 100 97 100L3 100Q0 100 0 97L0 3Q0 0 3 0Z' },
@@ -3486,9 +3506,10 @@ const ICON_SHAPES = {
    compound = true: its drawings have several pieces (the icons).
    packs = true: the table is split into headed packs (each entry's "pack"). */
 const GALLERIES = {
-  shield: { table: SHIELD_STYLES, fallback: 'classic', noun: 'Shield', title: 'Shield style', btn: 'btnShield', pop: 'shieldPicker', cols: 3, key: 'D', viewBox: '-8 -8 116 136' },
-  symbol: { table: SYMBOL_SHAPES, fallback: 'heart',   noun: 'Shape',  title: 'Shapes',       btn: 'btnSymbol', pop: 'symbolPicker', cols: 4, key: 'U', viewBox: '-8 -8 116 116' },
-  // (3 across: People has 9 icons, Computers and networks 12 and Sticky notes 9, so each pack fills whole rows.)
+  shield: { table: SHIELD_STYLES, fallback: 'classic', noun: 'Shield', title: 'Shield style', btn: 'btnIcon',   pop: 'iconPicker',   cols: 3, key: 'D', viewBox: '-8 -8 116 136' },
+  symbol: { table: SYMBOL_SHAPES, fallback: 'heart',   noun: 'Shape',  title: 'Shapes',       btn: 'btnIcon',   pop: 'iconPicker',   cols: 4, key: 'U', viewBox: '-8 -8 116 116' },
+  // (3 across in the Inspector: People has 9 icons, Computers and networks 18 and Sticky notes 9, so each pack fills whole rows.)
+  // (0.19.5: all three share ONE rail button and ONE flyout, so btn and pop are the same for each.)
   icon:   { table: ICON_SHAPES,   fallback: 'person',  noun: 'Icon',   title: 'Icons',        btn: 'btnIcon',   pop: 'iconPicker',   cols: 3, key: 'G', viewBox: '-4 -4 108 108',
             compound: true, packs: true }
 };
@@ -6847,24 +6868,38 @@ const shieldPicture = (style, cls) => galleryPicture('shield', style, cls);
  * chooses one. onDone (optional) runs after a click, Enter or Space - the
  * flyout uses it to close itself. The arrow keys only move the choice.
  */
-function galleryGrid(type, get, set, onDone = null) {
-  const g = GALLERIES[type], cols = g.cols;
-  const grid = el('div', { class: 'shield-grid gallery-grid', role: 'radiogroup', 'aria-label': g.title, style: 'grid-template-columns: repeat(' + cols + ', 52px)' });
+function galleryGrid(type, get, set, onDone = null, opts = {}) {
+  // opts (0.19.5, for the sections of the Shapes, shields and icons panel):
+  //   keys     - only these styles (one pack), with no pack headings
+  //   cols     - how many across
+  //   label    - what screen readers call this group
+  //   isActive - false when another gallery is the one in use, so nothing here is ticked
+  const g = GALLERIES[type], cols = opts.cols || g.cols;
+  const keys = opts.keys || Object.keys(g.table);
+  const packs = g.packs && !opts.keys;
+  const isActive = opts.isActive || (() => true);
+  const grid = el('div', { class: 'shield-grid gallery-grid', role: 'radiogroup', 'aria-label': opts.label || g.title, style: 'grid-template-columns: repeat(' + cols + ', 52px)' });
   const buttons = [];
-  // Mark the chosen style, and make it the only one Tab stops on.
+  // Mark the chosen style, and make it the only one Tab stops on. (A group
+  // with nothing ticked lets Tab stop on its first button instead, so the
+  // keyboard can still reach it.)
   const show = () => {
-    const now = galleryStyle(type, get());
+    const now = isActive() ? galleryStyle(type, get()) : null;
+    let any = false;
     for (const b of buttons) {
       const on = b.dataset.style === now;
+      if (on) any = true;
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
     }
+    if (!any && buttons.length) buttons[0].tabIndex = 0;
   };
   const choose = (style) => { set(style); show(); };
   const headings = [];               // a gallery split into packs (the icons) gets a heading per pack
   let pack = null;
-  for (const [key, st] of Object.entries(g.table)) {
-    if (g.packs && st.pack !== pack) {
+  for (const key of keys) {
+    const st = g.table[key];
+    if (packs && st.pack !== pack) {
       pack = st.pack;
       // The heading spans the whole row. It is only a visual label: each
       // button says its pack too, so screen readers hear it with the icon.
@@ -6874,7 +6909,7 @@ function galleryGrid(type, get, set, onDone = null) {
       headings.push({ before: buttons.length, node: el('div', { class: 'gallery-pack', 'aria-hidden': 'true', text: pack }) });
     }
     const b = el('button', { type: 'button', class: 'shield-opt', role: 'radio', 'data-style': key, title: st.label,
-      'aria-label': g.packs ? st.label + ' (' + st.pack + ')' : st.label });
+      'aria-label': packs ? st.label + ' (' + st.pack + ')' : st.label });
     b.append(galleryPicture(type, key, 'shield-pic'));
     // A click, Enter or Space: choose it (and close the flyout, if this is one).
     b.addEventListener('click', () => { choose(key); if (onDone) onDone(); });
@@ -6903,61 +6938,102 @@ function galleryGrid(type, get, set, onDone = null) {
     buttons[j].focus();
   });
   show();
+  grid.refresh = show;                                      // the panel re-ticks every section after a pick
   return grid;
 }
 const shieldGrid = (get, set, onDone) => galleryGrid('shield', get, set, onDone);
 
-/* ---- The flyouts: open from the tool rail's Shield and Shapes buttons ----
-   Like PowerPoint's shape gallery: click the button to get the styles,
-   pick one, and it closes. Escape (or a click anywhere else) closes it
-   too. The rail button then shows the style you picked.               */
-const galleryFly = {};                                // type -> the flyout element, once set up
+/* ---- The Shapes, shields and icons flyout (one panel since 0.19.5) ----
+   Like PowerPoint's shape gallery: click the rail button to get the
+   panel, pick a shape, shield or icon, and it closes. Escape (or a click
+   anywhere else) closes it too. The panel has a section for each kind:
+   Shapes, Shields, then the icon packs (People, Computers and networks,
+   Sticky notes). Each section is its own group of radio buttons, so Tab
+   moves from section to section and the arrow keys move inside one.
+   Only the gallery you are using shows a tick.                        */
+let galleryPop = null;                                // the flyout, once it has learnt how to close
+let galleryGrids = [];                                // its sections, to re-tick after a pick
+/** Which gallery the shared rail button is on now: shield, symbol or icon. */
+const currentGalleryType = () => {
+  const t = $('btnIcon') && $('btnIcon').dataset.tool;
+  return isGalleryType(t) ? t : 'icon';
+};
+/** A pick from the panel: that gallery's tool, with that style. */
+function pickFromPanel(type, style) {
+  // A locked shape tool stays locked when you switch to another kind of shape.
+  if (isGalleryType(state.lockTool)) state.lockTool = type;
+  setTool(type);
+  setGalleryStyle(type, style);
+  for (const grid of galleryGrids) grid.refresh();
+}
 function openGallery(type) {
-  const g = GALLERIES[type], btn = $(g.btn);
-  for (const other of Object.keys(GALLERIES)) if (other !== type) closeGallery(other, false);   // one at a time
-  if (!galleryFly[type]) {
-    // The flyout's box is in the page already (see the HTML); the first time
-    // it opens, it learns how to close.
-    const pop = $(g.pop);
+  const btn = $('btnIcon'), pop = $('iconPicker');
+  if (isGalleryType(type)) btn.dataset.tool = type;   // the D, U and G keys open it on their own section
+  if (!galleryPop) {
+    // The first time it opens, the flyout learns how to close.
     pop.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       e.preventDefault(); e.stopPropagation();       // Escape closes the flyout, nothing else
-      closeGallery(type, true);
+      closeGallery(null, true);
     });
     // Tabbing out of the flyout closes it.
     pop.addEventListener('focusout', (e) => {
-      if (!pop.hidden && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget !== btn) closeGallery(type, false);
+      if (!pop.hidden && e.relatedTarget && !pop.contains(e.relatedTarget) && e.relatedTarget !== btn) closeGallery(null, false);
     });
     // A click or tap anywhere else closes it (the rail button toggles it itself).
     document.addEventListener('pointerdown', (e) => {
-      if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) closeGallery(type, false);
+      if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) closeGallery(null, false);
     }, true);
-    galleryFly[type] = pop;
+    galleryPop = pop;
   }
-  const pop = galleryFly[type];
-  pop.replaceChildren(
-    el('p', { class: 'flyout-title', text: g.title }),
-    galleryGrid(type, () => defaults[type], (v) => setGalleryStyle(type, v), () => closeGallery(type, true)));
+  // 6 across, or 5 on a narrow phone so it still fits.
+  const cols = window.innerWidth < 420 ? 5 : 6;
+  // The sections, in order. The icons are split by pack (People and so on).
+  const sections = [['symbol', 'Shapes', null], ['shield', 'Shields', null]];
+  const packs = [];
+  for (const [key, st] of Object.entries(ICON_SHAPES)) {
+    let p = packs.find((x) => x.name === st.pack);
+    if (!p) { p = { name: st.pack, keys: [] }; packs.push(p); }
+    p.keys.push(key);
+  }
+  for (const p of packs) sections.push(['icon', p.name, p.keys]);
+  galleryGrids = [];
+  const nodes = [el('p', { class: 'flyout-title', text: 'Shapes, shields and icons' })];
+  for (const [t, name, keys] of sections) {
+    const grid = galleryGrid(t, () => defaults[t], (v) => pickFromPanel(t, v), () => closeGallery(null, true),
+      { keys: keys || Object.keys(GALLERIES[t].table), cols, label: name, isActive: () => currentGalleryType() === t });
+    galleryGrids.push(grid);
+    // The section's name is only a visual label: its group says the same to screen readers.
+    nodes.push(el('p', { class: 'gallery-pack', 'aria-hidden': 'true', text: name }), grid);
+  }
+  pop.replaceChildren(...nodes);
   pop.hidden = false;
   btn.setAttribute('aria-expanded', 'true');
   // Beside the button: to its right on a computer, above it when the rail is along the bottom (phones).
-  const r = btn.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+  const r = btn.getBoundingClientRect();
   const bottomRail = window.matchMedia('(max-width: 820px)').matches;
+  // On a phone it must not cover the rail, so it is only as tall as the room above it (and scrolls).
+  pop.style.maxHeight = bottomRail ? Math.max(160, r.top - 16) + 'px' : '';
+  const pr = pop.getBoundingClientRect();
   const left = bottomRail ? r.left + r.width / 2 - pr.width / 2 : r.right + 8;
   const top = bottomRail ? r.top - pr.height - 8 : r.top + r.height / 2 - pr.height / 2;
   pop.style.left = clamp(left, 8, window.innerWidth - pr.width - 8) + 'px';
   pop.style.top = clamp(top, 8, window.innerHeight - pr.height - 8) + 'px';
-  pop.querySelector('[aria-checked="true"]').focus();
+  // Focus the ticked one (scrolling it into view in a tall panel).
+  const on = pop.querySelector('[aria-checked="true"]') || pop.querySelector('.shield-opt');
+  on.focus();
+  on.scrollIntoView({ block: 'nearest' });
 }
+/** Close the flyout. (The type is no longer needed: there is only one.) */
 function closeGallery(type, returnFocus) {
-  const pop = galleryFly[type];
+  const pop = galleryPop;
   if (!pop || pop.hidden) return;
   pop.hidden = true;
-  const btn = $(GALLERIES[type].btn);
+  const btn = $('btnIcon');
   btn.setAttribute('aria-expanded', 'false');
   if (returnFocus) btn.focus();
 }
-const galleryOpen = (type) => !!(galleryFly[type] && !galleryFly[type].hidden);
+const galleryOpen = () => !!(galleryPop && !galleryPop.hidden);
 // The old shield names (the shortcut and tests use them).
 const openShieldPicker = () => openGallery('shield');
 const closeShieldPicker = (returnFocus) => closeGallery('shield', returnFocus);
@@ -6970,19 +7046,16 @@ function setGalleryStyle(type, style) {
   announce(GALLERIES[type].table[defaults[type]].label + (type === 'shield' ? ' shield' : type === 'icon' ? ' icon' : ''));
 }
 const setShieldStyle = (style) => setGalleryStyle('shield', style);
-/** A rail button shows the style the next shape will be, and says so. */
-function updateGalleryButton(type) {
-  const g = GALLERIES[type], btn = $(g.btn);
+/** The rail button says which shape, shield or icon comes next. Its
+    picture stays our own "shapes" icon (0.19.5). The type is ignored now:
+    it always describes the gallery the button is on. */
+function updateGalleryButton() {
+  const btn = $('btnIcon');
   if (!btn) return;
+  const type = currentGalleryType(), g = GALLERIES[type];
   const label = g.table[galleryStyle(type, defaults[type])].label;
-  const old = btn.querySelector('svg');
-  const pic = galleryPicture(type, defaults[type], 'icon shield-icon');
-  if (old) old.replaceWith(pic); else btn.prepend(pic);
-  // What each button calls its tool and its flyout.
-  const words = { shield: ['Shield tool', 'shield styles', 'Shield', 'more styles'], symbol: ['Shapes tool', 'shapes', 'Shapes', 'more shapes'],
-                  icon: ['Icons tool', 'icons', 'Icons', 'more icons'] }[type];
-  btn.setAttribute('aria-label', words[0] + ', ' + label + '. Opens the ' + words[1]);
-  btn.dataset.tip = words[2] + ': ' + label + ' - click for ' + words[3];
+  btn.setAttribute('aria-label', 'Shapes, shields and icons tool, ' + label + '. Opens the shapes, shields and icons');
+  btn.dataset.tip = 'Shapes, shields and icons: ' + label + ' - click for more';
   refreshLockUI();                                   // keep the "(locked - Esc to stop)" if it is locked
 }
 const updateShieldButton = () => updateGalleryButton('shield');
@@ -7664,13 +7737,13 @@ const SHORTCUTS = [
   { id: 'tool-polygon', keys: 'Y', label: 'Polygon', test: (e) => toolLetter(e, 'y'), run: (e) => toolKey('polygon', e) },
   { id: 'tool-star', keys: 'S', label: 'Star', test: (e) => toolLetter(e, 's'), run: (e) => toolKey('star', e) },
   // D picks the Shield tool; pressed again (already on Shield) it opens the styles.
-  { id: 'tool-shield', keys: 'D', label: 'Shield (press again for the styles)', test: (e) => toolLetter(e, 'd'),
+  { id: 'tool-shield', keys: 'D', label: 'Shield (press again for the shapes, shields and icons)', test: (e) => toolLetter(e, 'd'),
     run: (e) => toolKey('shield', e, openShieldPicker) },
   // U picks the Shapes tool (hearts, arrows...); pressed again it opens the shapes.
-  { id: 'tool-symbol', keys: 'U', label: 'Shapes: heart, arrow, speech bubble... (press again for the shapes)', test: (e) => toolLetter(e, 'u'),
+  { id: 'tool-symbol', keys: 'U', label: 'Shapes: heart, arrow, speech bubble... (press again for the shapes, shields and icons)', test: (e) => toolLetter(e, 'u'),
     run: (e) => toolKey('symbol', e, () => openGallery('symbol')) },
   // G picks the Icons tool (people, computers and networks); pressed again it opens the icons (0.19.0).
-  { id: 'tool-icon', keys: 'G', label: 'Icons: people, computers and networks (press again for the icons)', test: (e) => toolLetter(e, 'g'),
+  { id: 'tool-icon', keys: 'G', label: 'Icons: people, computers, sticky notes (press again for the shapes, shields and icons)', test: (e) => toolLetter(e, 'g'),
     run: (e) => toolKey('icon', e, () => openGallery('icon')) },
   { id: 'tool-line', keys: 'L', label: 'Line', test: (e) => toolLetter(e, 'l'), run: (e) => toolKey('line', e) },
   { id: 'tool-pen', keys: 'P', label: 'Pen', test: (e) => plain(e, 'p'), run: () => setTool('pen') },
@@ -10363,16 +10436,14 @@ $('btnMulti').addEventListener('click', () => setMulti(!state.multi));
 $('btnMultiLayers').addEventListener('click', () => setMulti(!state.multi));
 // Rail buttons: one click = the tool once, double-click (or double-tap, or Enter/Space twice) = locked.
 document.querySelectorAll('#toolRail [data-tool]').forEach((b) => b.addEventListener('click', () => railToolClick(b.dataset.tool)));
-// The shield button also opens (or closes) its flyout of styles. setTool
-// above has already run, so the tool is Shield either way.
-for (const type of Object.keys(GALLERIES)) {
-  $(GALLERIES[type].btn).addEventListener('click', () => {
-    // The click that locked (or unlocked) the tool leaves the flyout as it is: a
-    // double-click would otherwise open it and shut it again straight away.
-    if (lockClickHandled) { lockClickHandled = false; if (state.tool === 'select') closeGallery(type, false); return; }
-    if (galleryOpen(type)) closeGallery(type, false); else openGallery(type);
-  });
-}
+// The Shapes, shields and icons button also opens (or closes) its flyout.
+// setTool above has already run, so the tool is the one the button is on.
+$('btnIcon').addEventListener('click', () => {
+  // The click that locked (or unlocked) the tool leaves the flyout as it is: a
+  // double-click would otherwise open it and shut it again straight away.
+  if (lockClickHandled) { lockClickHandled = false; if (state.tool === 'select') closeGallery(null, false); return; }
+  if (galleryOpen()) closeGallery(null, false); else openGallery(currentGalleryType());
+});
 const LAYER_ACTIONS = { duplicate: duplicateSelected, top: () => moveOrder('top'), up: () => moveOrder(1),
   down: () => moveOrder(-1), bottom: () => moveOrder('bottom'), delete: deleteSelected,
   group: () => (state.sel.length === 1 && isGroup(state.sel[0]) ? ungroupSelection() : groupSelection()) };
@@ -10911,7 +10982,7 @@ function init() {
   applySheet();                          // phones: the Inspector sheet's remembered height
   initTooltips();
   fillIcons();
-  for (const type of Object.keys(GALLERIES)) updateGalleryButton(type);   // the Shield and Shapes buttons show their current style
+  updateGalleryButton();                             // the Shapes, shields and icons button names the next one
   applyTheme();
   // The one-file edition (everything inside), opened straight from a file,
   // marks its number with a small "o" (for offline): quiet enough not to
